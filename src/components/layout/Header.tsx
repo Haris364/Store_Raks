@@ -1,14 +1,33 @@
-import React, { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { Box, Globe, Menu, ShoppingBag, X } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useOrder } from '../../context/OrderContext';
 import { COMPANY } from '../../data/company';
 
 export const Header: React.FC = () => {
-  const { t, toggleLang } = useLanguage();
+  const { lang, t, toggleLang } = useLanguage();
   const { totalUnits, setDrawerOpen } = useOrder();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const { pathname } = useLocation();
+
+  // Close mobile menu on route change or Escape; restore focus to the menu button
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [mobileMenuOpen]);
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     `text-sm font-semibold transition ${
@@ -17,26 +36,33 @@ export const Header: React.FC = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-steel-200 bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-navy text-safety shadow-sm">
-            <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+        <Link to="/" className="flex min-w-0 items-center gap-2 sm:gap-2.5" aria-label={COMPANY.name}>
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy text-safety shadow-sm sm:h-9 sm:w-9">
+            <svg
+              viewBox="0 0 24 24"
+              className="h-5 w-5"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden="true"
+            >
               <path d="M4 3v18M20 3v18M4 7h16M4 13h16M4 19h16" strokeLinecap="round" />
             </svg>
           </div>
-          <div className="leading-tight">
-            <div className="font-display text-sm font-extrabold tracking-tight text-navy sm:text-base ltr-keep">
+          <div className="min-w-0 leading-tight">
+            <div className="whitespace-nowrap font-display text-[13px] font-extrabold tracking-tight text-navy sm:text-base ltr-keep">
               {COMPANY.name}
             </div>
             <div className="hidden text-[10px] font-semibold uppercase tracking-wider text-steel-500 sm:block ltr-keep">
-              Gujranwala • Pakistan
+              {COMPANY.city} • {COMPANY.country}
             </div>
           </div>
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-6 md:flex">
+        <nav aria-label={lang === 'ur' ? 'مرکزی نیویگیشن' : 'Main navigation'} className="hidden items-center gap-6 md:flex">
           <NavLink to="/" end className={navLinkClass}>
             {t.nav.home}
           </NavLink>
@@ -53,20 +79,20 @@ export const Header: React.FC = () => {
             to="/configurator"
             className="inline-flex items-center gap-1.5 rounded-lg bg-safety px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-safety-dark"
           >
-            <Box className="h-4 w-4" />
+            <Box className="h-4 w-4" aria-hidden="true" />
             <span>{t.nav.configurator}</span>
           </Link>
         </nav>
 
         {/* Right Utility Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={toggleLang}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-steel-200 bg-steel-50 px-3 py-1.5 text-xs font-bold text-navy transition hover:bg-steel-100"
-            aria-label="Switch language"
+            className="inline-flex items-center gap-1 rounded-lg border border-steel-200 bg-steel-50 px-2 py-1.5 text-xs font-bold text-navy transition hover:bg-steel-100 sm:gap-1.5 sm:px-3"
+            aria-label={t.nav.switchLanguage}
           >
-            <Globe className="h-3.5 w-3.5 text-steel-600" />
+            <Globe className="h-3.5 w-3.5 text-steel-600" aria-hidden="true" />
             <span>{t.nav.langSwitch}</span>
           </button>
 
@@ -76,7 +102,7 @@ export const Header: React.FC = () => {
             className="relative inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white transition hover:bg-navy-800"
             aria-label={t.nav.order}
           >
-            <ShoppingBag className="h-4 w-4 text-safety" />
+            <ShoppingBag className="h-4 w-4 text-safety" aria-hidden="true" />
             <span className="hidden sm:inline">{t.nav.order}</span>
             {totalUnits > 0 && (
               <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-safety px-1 text-[11px] font-bold text-white ltr-keep">
@@ -86,26 +112,37 @@ export const Header: React.FC = () => {
           </button>
 
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMobileMenuOpen((o) => !o)}
             className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-steel-200 text-navy md:hidden"
-            aria-label="Menu"
+            aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-navigation"
           >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            {mobileMenuOpen ? (
+              <X className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Menu className="h-5 w-5" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
-        <div className="border-t border-steel-200 bg-white px-4 py-4 shadow-lg md:hidden">
+        <nav
+          id="mobile-navigation"
+          aria-label={lang === 'ur' ? 'موبائل نیویگیشن' : 'Mobile navigation'}
+          className="border-t border-steel-200 bg-white px-4 py-4 shadow-lg md:hidden"
+        >
           <div className="flex flex-col gap-2">
             <Link
               to="/configurator"
               onClick={() => setMobileMenuOpen(false)}
               className="flex items-center justify-center gap-2 rounded-xl bg-safety px-4 py-2.5 text-sm font-bold text-white"
             >
-              <Box className="h-4 w-4" />
+              <Box className="h-4 w-4" aria-hidden="true" />
               <span>{t.nav.configurator}</span>
             </Link>
             {[
@@ -126,7 +163,7 @@ export const Header: React.FC = () => {
               </Link>
             ))}
           </div>
-        </div>
+        </nav>
       )}
     </header>
   );

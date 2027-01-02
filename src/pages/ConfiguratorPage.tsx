@@ -29,6 +29,7 @@ import {
   formatMmWithFeet,
   getCategoryMeta,
   getProductById,
+  normalizeShelfPositions,
   PRODUCTS,
   RACK_CATEGORIES,
   RACK_COLORS,
@@ -45,8 +46,10 @@ import {
 } from '../types/rack';
 import { useLanguage } from '../context/LanguageContext';
 import { useOrder } from '../context/OrderContext';
+import { usePageMeta } from '../hooks/usePageMeta';
 import { buildSingleQuoteWhatsAppUrl } from '../utils/whatsapp';
 import type { RackViewportHandle } from '../components/configurator/RackViewport3D';
+import { ViewportErrorBoundary } from '../components/configurator/ViewportErrorBoundary';
 
 const RackViewport3D = lazy(() =>
   import('../components/configurator/RackViewport3D').then((m) => ({ default: m.RackViewport3D }))
@@ -55,6 +58,71 @@ const RackViewport3D = lazy(() =>
 const CONFIG_STORAGE_KEY = 'rss_active_config_v2';
 
 type ControlTab = 'category' | 'dimensions' | 'structure' | 'appearance';
+
+function clamp(n: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, n));
+}
+
+function sanitizeStoredConfig(raw: unknown): RackConfiguration | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const parsed = raw as Partial<RackConfiguration>;
+  const product = PRODUCTS.find((p) => p.id === parsed.productId);
+  if (!product) return null;
+  const base = createDefaultConfig(product);
+
+  const heightMm = Number.isFinite(parsed.heightMm)
+    ? clamp(Math.round(parsed.heightMm!), product.dimensions.heightMm.min, product.dimensions.heightMm.max)
+    : base.heightMm;
+  const widthMm = Number.isFinite(parsed.widthMm)
+    ? clamp(Math.round(parsed.widthMm!), product.dimensions.widthMm.min, product.dimensions.widthMm.max)
+    : base.widthMm;
+  const depthMm = Number.isFinite(parsed.depthMm)
+    ? clamp(Math.round(parsed.depthMm!), product.dimensions.depthMm.min, product.dimensions.depthMm.max)
+    : base.depthMm;
+  const shelfCount = Number.isInteger(parsed.shelfCount)
+    ? clamp(parsed.shelfCount!, product.shelves.min, product.shelves.max)
+    : base.shelfCount;
+  const spacingMode = parsed.spacingMode === 'custom' ? 'custom' : 'uniform';
+  const savedPositions = Array.isArray(parsed.shelfPositionsMm)
+    ? parsed.shelfPositionsMm.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+    : [];
+  const shelfPositionsMm =
+    spacingMode === 'custom' && savedPositions.length === shelfCount
+      ? normalizeShelfPositions(savedPositions, heightMm, shelfCount)
+      : computeUniformShelfPositions(heightMm, shelfCount);
+
+  return {
+    ...base,
+    heightMm,
+    widthMm,
+    depthMm,
+    shelfCount: shelfPositionsMm.length,
+    spacingMode,
+    shelfPositionsMm,
+    uprightProfile: UPRIGHT_PROFILES.some((o) => o.id === parsed.uprightProfile)
+      ? parsed.uprightProfile!
+      : base.uprightProfile,
+    beamProfile: BEAM_PROFILES.some((o) => o.id === parsed.beamProfile)
+      ? parsed.beamProfile!
+      : base.beamProfile,
+    bracing: parsed.bracing && ['diagonal-z', 'heavy-x', 'horizontal-only'].includes(parsed.bracing)
+      ? parsed.bracing
+      : base.bracing,
+    basePlate: parsed.basePlate && ['standard-footplate', 'heavy-anchor'].includes(parsed.basePlate)
+      ? parsed.basePlate
+      : base.basePlate,
+    shelfMaterial: product.availableMaterials.includes(parsed.shelfMaterial as never)
+      ? parsed.shelfMaterial!
+      : base.shelfMaterial,
+    frameColor: product.availableColors.includes(parsed.frameColor as never)
+      ? parsed.frameColor!
+      : base.frameColor,
+    beamColor: product.availableColors.includes(parsed.beamColor as never)
+      ? parsed.beamColor!
+      : base.beamColor,
+    quantity: Number.isInteger(parsed.quantity) ? clamp(parsed.quantity!, 1, 500) : 1,
+  };
+}
 
 export const ConfiguratorPage: React.FC = () => {
   const { productId } = useParams<{ productId?: string }>();
@@ -69,15 +137,23 @@ export const ConfiguratorPage: React.FC = () => {
     try {
       const saved = localStorage.getItem(CONFIG_STORAGE_KEY);
       if (saved) {
-        const parsed = JSON.parse(saved) as RackConfiguration;
-        if (parsed && parsed.productId && parsed.heightMm) {
-          return parsed;
-        }
+        const sanitized = sanitizeStoredConfig(JSON.parse(saved));
+        if (sanitized) return sanitized;
       }
     } catch {
-      // ignore
+      // ignore storage parsing errors
     }
     return createDefaultConfig(PRODUCTS[0]);
+  });
+
+  usePageMeta({
+    titleEn: t.configurator.title,
+    titleUr: t.configurator.title,
+    descriptionEn:
+      'Configure custom steel racks in interactive 3D: set exact millimetre dimensions, shelf levels, profiles, finishes, and request a quotation on WhatsApp.',
+    descriptionUr:
+      'انٹرایکٹو 3D میں کسٹم اسٹیل ریک ترتیب دیں: ملی میٹر میں سائز، شیلف کی تعداد، پروفائل اور رنگ منتخب کریں اور واٹس ایپ پر کوٹیشن مانگیں۔',
+    lang,
   });
 
   // Sync if navigated to /configurator/:productId
@@ -85,7 +161,7 @@ export const ConfiguratorPage: React.FC = () => {
     if (productId && productId !== config.productId) {
       setConfig(createDefaultConfig(getProductById(productId)));
     }
-  }, [productId]);
+  }, [productId, config.productId]);
 
   useEffect(() => {
     try {
@@ -105,6 +181,7 @@ export const ConfiguratorPage: React.FC = () => {
 
   const [activeTab, setActiveTab] = useState<ControlTab>('dimensions');
   const [mobileControlsOpen, setMobileControlsOpen] = useState(true);
+  const [spacingNotice, setSpacingNotice] = useState(false);
   const [mode, setMode] = useState<VisualizationMode>('realistic');
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('isometric');
   const [presetTrigger, setPresetTrigger] = useState(0);
@@ -128,6 +205,7 @@ export const ConfiguratorPage: React.FC = () => {
 
   const handleSelectCategory = (catId: RackCategoryId) => {
     setSelectedCategory(catId);
+    setSpacingNotice(false);
     const firstInCat = PRODUCTS.find((p) => p.category === catId);
     if (firstInCat) {
       setConfig(createDefaultConfig(firstInCat));
@@ -137,6 +215,7 @@ export const ConfiguratorPage: React.FC = () => {
   };
 
   const handleSelectProduct = (prodId: string) => {
+    setSpacingNotice(false);
     const next = getProductById(prodId);
     setConfig(createDefaultConfig(next));
     setCameraPreset('isometric');
@@ -144,52 +223,67 @@ export const ConfiguratorPage: React.FC = () => {
   };
 
   const updateDimension = (field: 'heightMm' | 'widthMm' | 'depthMm', value: number) => {
+    setSpacingNotice(false);
     setConfig((prev) => {
-      const next = { ...prev, [field]: value };
+      const bounds = product.dimensions[field];
+      const clamped = clamp(Math.round(value), bounds.min, bounds.max);
+      const next = { ...prev, [field]: clamped };
       if (field === 'heightMm') {
-        if (prev.spacingMode === 'uniform') {
-          next.shelfPositionsMm = computeUniformShelfPositions(value, prev.shelfCount);
-        } else {
-          // Clamp custom shelf heights within new rack height
-          next.shelfPositionsMm = prev.shelfPositionsMm.map((pos) =>
-            Math.max(100, Math.min(value - 100, pos))
-          );
-        }
+        const positions =
+          prev.spacingMode === 'uniform'
+            ? computeUniformShelfPositions(clamped, prev.shelfCount)
+            : normalizeShelfPositions(prev.shelfPositionsMm, clamped, prev.shelfCount);
+        next.shelfPositionsMm = positions;
+        next.shelfCount = positions.length;
       }
       return next;
     });
   };
 
   const updateShelfCount = (nextCount: number) => {
-    const clamped = Math.max(product.shelves.min, Math.min(product.shelves.max, nextCount));
-    setConfig((prev) => ({
-      ...prev,
-      shelfCount: clamped,
-      shelfPositionsMm: computeUniformShelfPositions(prev.heightMm, clamped),
-    }));
-  };
-
-  const updateCustomShelfPos = (index: number, mm: number) => {
+    setSpacingNotice(false);
+    const clamped = clamp(Math.round(nextCount), product.shelves.min, product.shelves.max);
     setConfig((prev) => {
-      const positions = [...prev.shelfPositionsMm];
-      positions[index] = mm;
+      const positions =
+        prev.spacingMode === 'uniform'
+          ? computeUniformShelfPositions(prev.heightMm, clamped)
+          : normalizeShelfPositions(prev.shelfPositionsMm, prev.heightMm, clamped);
       return {
         ...prev,
-        spacingMode: 'custom',
+        shelfCount: positions.length,
         shelfPositionsMm: positions,
       };
     });
   };
 
-  const handleSpacingMode = (nextMode: 'uniform' | 'custom') => {
+  const updateCustomShelfPos = (index: number, mm: number) => {
+    const positions = [...config.shelfPositionsMm];
+    if (index < 0 || index >= positions.length) return;
+    positions[index] = mm;
+    const normalized = normalizeShelfPositions(positions, config.heightMm, product.shelves.max);
+    setSpacingNotice(normalized.some((p, i) => p !== positions[i]));
     setConfig((prev) => ({
       ...prev,
-      spacingMode: nextMode,
-      shelfPositionsMm:
+      spacingMode: 'custom',
+      shelfCount: normalized.length,
+      shelfPositionsMm: normalized,
+    }));
+  };
+
+  const handleSpacingMode = (nextMode: 'uniform' | 'custom') => {
+    setSpacingNotice(false);
+    setConfig((prev) => {
+      const positions =
         nextMode === 'uniform'
           ? computeUniformShelfPositions(prev.heightMm, prev.shelfCount)
-          : prev.shelfPositionsMm,
-    }));
+          : normalizeShelfPositions(prev.shelfPositionsMm, prev.heightMm, prev.shelfCount);
+      return {
+        ...prev,
+        spacingMode: nextMode,
+        shelfCount: positions.length,
+        shelfPositionsMm: positions,
+      };
+    });
   };
 
   const handleCameraPreset = (preset: CameraPreset) => {
@@ -198,6 +292,7 @@ export const ConfiguratorPage: React.FC = () => {
   };
 
   const handleReset = () => {
+    setSpacingNotice(false);
     setConfig(createDefaultConfig(product));
     setMode('realistic');
     setVisibility({
@@ -230,6 +325,10 @@ export const ConfiguratorPage: React.FC = () => {
   };
 
   const handleDirectQuote = () => {
+    if (hasErrors) {
+      showToast(t.configurator.invalidConfiguration);
+      return;
+    }
     const url = buildSingleQuoteWhatsAppUrl(config, lang);
     window.open(url, '_blank', 'noopener,noreferrer');
   };
@@ -277,6 +376,7 @@ export const ConfiguratorPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMode('realistic')}
+                aria-pressed={mode === 'realistic'}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                   mode === 'realistic'
                     ? 'bg-safety text-white shadow'
@@ -288,6 +388,7 @@ export const ConfiguratorPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setMode('engineering')}
+                aria-pressed={mode === 'engineering'}
                 className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
                   mode === 'engineering'
                     ? 'bg-safety text-white shadow'
@@ -315,23 +416,28 @@ export const ConfiguratorPage: React.FC = () => {
         {/* CENTER VIEWPORT (Placed first on mobile, center 6 cols on desktop) */}
         <div className="order-1 flex flex-col gap-3 lg:order-2 lg:col-span-6">
           <div className="relative h-[380px] w-full overflow-hidden rounded-2xl border border-steel-200 bg-white shadow-industrial sm:h-[480px] lg:h-[600px]">
-            <Suspense
-              fallback={
-                <div className="flex h-full items-center justify-center bg-steel-100 text-sm font-medium text-steel-500">
-                  Loading 3D Engine...
-                </div>
-              }
-            >
-              <RackViewport3D
-                ref={viewportRef}
-                config={config}
-                styleVariant={product.styleVariant}
-                mode={mode}
-                visibility={visibility}
-                cameraPreset={cameraPreset}
-                presetTrigger={presetTrigger}
-              />
-            </Suspense>
+            <ViewportErrorBoundary>
+              <Suspense
+                fallback={
+                  <div
+                    role="status"
+                    className="flex h-full items-center justify-center bg-steel-100 text-sm font-medium text-steel-500"
+                  >
+                    {t.configurator.loading3d}
+                  </div>
+                }
+              >
+                <RackViewport3D
+                  ref={viewportRef}
+                  config={config}
+                  styleVariant={product.styleVariant}
+                  mode={mode}
+                  visibility={visibility}
+                  cameraPreset={cameraPreset}
+                  presetTrigger={presetTrigger}
+                />
+              </Suspense>
+            </ViewportErrorBoundary>
 
             {/* Live Dimension Pill Overlay (Top-Start) */}
             <div className="pointer-events-none absolute start-3 top-3 flex flex-wrap gap-1.5">
@@ -361,6 +467,7 @@ export const ConfiguratorPage: React.FC = () => {
                   key={preset}
                   type="button"
                   onClick={() => handleCameraPreset(preset)}
+                  aria-pressed={cameraPreset === preset}
                   className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition ${
                     cameraPreset === preset
                       ? 'bg-navy text-white'
@@ -390,6 +497,7 @@ export const ConfiguratorPage: React.FC = () => {
                     key={key}
                     type="button"
                     onClick={() => toggleVis(key)}
+                    aria-pressed={visibility[key]}
                     className={`rounded-md px-2 py-1 text-[11px] font-semibold transition ${
                       visibility[key]
                         ? 'bg-safety/15 text-safety-dark ring-1 ring-safety/40'
@@ -411,6 +519,8 @@ export const ConfiguratorPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileControlsOpen((o) => !o)}
+              aria-expanded={mobileControlsOpen}
+              aria-controls="configurator-controls"
               className="flex w-full items-center justify-between border-b border-steel-200 bg-steel-50 px-4 py-3 text-start lg:hidden"
             >
               <span className="text-sm font-bold text-navy">{t.configurator.title}</span>
@@ -421,13 +531,15 @@ export const ConfiguratorPage: React.FC = () => {
               )}
             </button>
 
-            <div className={`${mobileControlsOpen ? 'block' : 'hidden'} lg:block`}>
+            <div id="configurator-controls" className={`${mobileControlsOpen ? 'block' : 'hidden'} lg:block`}>
               {/* 4-Tab Bar */}
-              <div className="grid grid-cols-4 border-b border-steel-200 bg-steel-50">
+              <div role="tablist" aria-label={t.configurator.title} className="grid grid-cols-4 border-b border-steel-200 bg-steel-50">
                 {tabButtons.map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     className={`flex flex-col items-center gap-1 px-1 py-2.5 text-[11px] font-semibold transition ${
                       activeTab === tab.id
@@ -516,7 +628,7 @@ export const ConfiguratorPage: React.FC = () => {
                     ).map(([field, label, bounds]) => (
                       <div key={field}>
                         <div className="mb-1.5 flex items-center justify-between">
-                          <label className="text-xs font-bold uppercase tracking-wider text-steel-600">
+                          <label htmlFor={`dim-${field}`} className="text-xs font-bold uppercase tracking-wider text-steel-600">
                             {label}
                           </label>
                           <span className="rounded bg-steel-100 px-2 py-0.5 text-xs font-bold text-navy ltr-keep">
@@ -524,11 +636,13 @@ export const ConfiguratorPage: React.FC = () => {
                           </span>
                         </div>
                         <input
+                          id={`dim-${field}`}
                           type="range"
                           min={bounds.min}
                           max={bounds.max}
                           step={bounds.step}
                           value={config[field]}
+                          aria-valuetext={formatMmWithFeet(config[field])}
                           onChange={(e) => updateDimension(field, Number(e.target.value))}
                           className="industrial-slider w-full"
                         />
@@ -551,7 +665,7 @@ export const ConfiguratorPage: React.FC = () => {
                             onClick={() => updateShelfCount(config.shelfCount - 1)}
                             disabled={config.shelfCount <= product.shelves.min}
                             className="flex h-7 w-7 items-center justify-center rounded-lg border border-steel-300 bg-white text-navy transition hover:bg-steel-100 disabled:opacity-40"
-                            aria-label="Remove shelf"
+                            aria-label={t.configurator.removeShelf}
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
@@ -563,7 +677,7 @@ export const ConfiguratorPage: React.FC = () => {
                             onClick={() => updateShelfCount(config.shelfCount + 1)}
                             disabled={config.shelfCount >= product.shelves.max}
                             className="flex h-7 w-7 items-center justify-center rounded-lg border border-steel-300 bg-white text-navy transition hover:bg-steel-100 disabled:opacity-40"
-                            aria-label="Add shelf"
+                            aria-label={t.configurator.addShelf}
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -617,6 +731,8 @@ export const ConfiguratorPage: React.FC = () => {
                                 max={config.heightMm - 100}
                                 step={25}
                                 value={pos}
+                                aria-label={`${t.configurator.levelLabel} ${idx + 1}`}
+                                aria-valuetext={`${pos} mm`}
                                 onChange={(e) => updateCustomShelfPos(idx, Number(e.target.value))}
                                 className="industrial-slider w-full"
                               />
@@ -747,7 +863,9 @@ export const ConfiguratorPage: React.FC = () => {
                               key={col.id}
                               type="button"
                               onClick={() => setConfig((p) => ({ ...p, frameColor: col.id }))}
-                              className={`flex items-center gap-2 rounded-lg border p-2 text-xs font-semibold transition ${
+                              className={`flex min-h-[42px] items-center gap-2 rounded-lg border px-2 py-2 text-start text-xs font-semibold transition ${
+                                lang === 'ur' ? 'leading-loose' : 'leading-tight'
+                              } ${
                                 config.frameColor === col.id
                                   ? 'border-navy bg-navy-50 text-navy ring-1 ring-navy'
                                   : 'border-steel-200 bg-white text-steel-700 hover:bg-steel-50'
@@ -757,7 +875,7 @@ export const ConfiguratorPage: React.FC = () => {
                                 className="h-5 w-5 shrink-0 rounded-full border border-black/15 shadow-inner"
                                 style={{ backgroundColor: col.hex }}
                               />
-                              <span className="truncate">
+                              <span className="min-w-0 break-words">
                                 {lang === 'ur' ? col.labelUr : col.labelEn}
                               </span>
                             </button>
@@ -777,7 +895,9 @@ export const ConfiguratorPage: React.FC = () => {
                               key={col.id}
                               type="button"
                               onClick={() => setConfig((p) => ({ ...p, beamColor: col.id }))}
-                              className={`flex items-center gap-2 rounded-lg border p-2 text-xs font-semibold transition ${
+                              className={`flex min-h-[42px] items-center gap-2 rounded-lg border px-2 py-2 text-start text-xs font-semibold transition ${
+                                lang === 'ur' ? 'leading-loose' : 'leading-tight'
+                              } ${
                                 config.beamColor === col.id
                                   ? 'border-navy bg-navy-50 text-navy ring-1 ring-navy'
                                   : 'border-steel-200 bg-white text-steel-700 hover:bg-steel-50'
@@ -787,7 +907,7 @@ export const ConfiguratorPage: React.FC = () => {
                                 className="h-5 w-5 shrink-0 rounded-full border border-black/15 shadow-inner"
                                 style={{ backgroundColor: col.hex }}
                               />
-                              <span className="truncate">
+                              <span className="min-w-0 break-words">
                                 {lang === 'ur' ? col.labelUr : col.labelEn}
                               </span>
                             </button>
@@ -848,23 +968,31 @@ export const ConfiguratorPage: React.FC = () => {
             </div>
 
             {/* Validation Alerts */}
-            {issues.length > 0 && (
-              <div className="space-y-2">
-                {issues.map((issue, i) => (
-                  <div
-                    key={i}
-                    className={`flex items-start gap-2 rounded-lg p-2.5 text-xs ${
-                      issue.severity === 'error'
-                        ? 'bg-red-50 text-red-800 ring-1 ring-red-200'
-                        : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
-                    }`}
-                  >
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{lang === 'ur' ? issue.messageUr : issue.messageEn}</span>
-                  </div>
-                ))}
-              </div>
-            )}
+            <div id="config-validation-alerts" aria-live="polite">
+              {spacingNotice && (
+                <div className="mb-2 rounded-lg bg-steel-100 p-2.5 text-xs font-medium text-steel-700 ring-1 ring-steel-200">
+                  {t.configurator.spacingAdjusted}
+                </div>
+              )}
+              {issues.length > 0 && (
+                <div className="space-y-2">
+                  {issues.map((issue, i) => (
+                    <div
+                      key={i}
+                      role={issue.severity === 'error' ? 'alert' : 'status'}
+                      className={`flex items-start gap-2 rounded-lg p-2.5 text-xs ${
+                        issue.severity === 'error'
+                          ? 'bg-red-50 text-red-800 ring-1 ring-red-200'
+                          : 'bg-amber-50 text-amber-900 ring-1 ring-amber-200'
+                      }`}
+                    >
+                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>{lang === 'ur' ? issue.messageUr : issue.messageEn}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Key Specifications Table */}
             <dl className="divide-y divide-steel-100 text-xs">
@@ -980,6 +1108,7 @@ export const ConfiguratorPage: React.FC = () => {
                 type="button"
                 onClick={handleAddToOrder}
                 disabled={hasErrors}
+                aria-describedby={hasErrors ? 'config-validation-alerts' : undefined}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-safety px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-safety-dark disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ShoppingCart className="h-4 w-4" />
@@ -990,7 +1119,8 @@ export const ConfiguratorPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleDirectQuote}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-whatsapp px-3 py-2.5 text-xs font-bold text-white transition hover:bg-whatsapp-dark"
+                  disabled={hasErrors}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-whatsapp px-3 py-2.5 text-xs font-bold text-white transition hover:bg-whatsapp-dark disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <MessageCircle className="h-4 w-4" />
                   <span className="truncate">{t.configurator.requestQuotation}</span>
@@ -1024,6 +1154,7 @@ export const ConfiguratorPage: React.FC = () => {
             type="button"
             onClick={handleAddToOrder}
             disabled={hasErrors}
+            aria-describedby={hasErrors ? 'config-validation-alerts' : undefined}
             className="flex shrink-0 items-center gap-1.5 rounded-xl bg-safety px-4 py-2.5 text-xs font-bold text-white shadow transition hover:bg-safety-dark disabled:opacity-50"
           >
             <ShoppingCart className="h-4 w-4" />

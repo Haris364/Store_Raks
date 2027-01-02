@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   Check,
   Copy,
   ExternalLink,
@@ -19,43 +20,99 @@ import {
   getProductById,
   RACK_COLORS,
   SHELF_MATERIALS,
+  validateConfiguration,
 } from '../../data/products';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 import { buildOrderSummaryText, buildOrderWhatsAppUrl } from '../../utils/whatsapp';
+import {
+  CUSTOMER_LIMITS,
+  hasCustomerErrors,
+  normalizePhone,
+  validateCustomerDetails,
+} from '../../utils/validation';
+
+type DispatchState = 'idle' | 'opened' | 'blocked';
 
 export const OrderDrawer: React.FC = () => {
   const { lang, t } = useLanguage();
   const {
     items,
+    totalUnits,
     customer,
     drawerOpen,
+    storageWarning,
     setDrawerOpen,
     updateQuantity,
     removeItem,
     updateCustomer,
   } = useOrder();
 
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const lastDispatchRef = useRef(0);
+  const [fieldErrors, setFieldErrors] = useState<ReturnType<typeof validateCustomerDetails>>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [dispatchState, setDispatchState] = useState<'idle' | 'opened' | 'blocked'>('idle');
+  const [dispatchState, setDispatchState] = useState<DispatchState>('idle');
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [cooldown, setCooldown] = useState(false);
+
+  const closeDrawer = useCallback(() => setDrawerOpen(false), [setDrawerOpen]);
+  useDialogA11y(drawerOpen, closeDrawer, drawerRef);
+
+  const invalidItemIds = useMemo(() => {
+    return items
+      .filter((item) =>
+        validateConfiguration(item.config, getProductById(item.config.productId)).some(
+          (issue) => issue.severity === 'error'
+        )
+      )
+      .map((item) => item.id);
+  }, [items]);
+
+  const normalizedCustomer = useMemo(
+    () => ({ ...customer, phone: normalizePhone(customer.phone) }),
+    [customer]
+  );
 
   const summaryText = useMemo(
-    () => buildOrderSummaryText(items, customer, lang),
-    [items, customer, lang]
+    () => buildOrderSummaryText(items, normalizedCustomer, lang),
+    [items, normalizedCustomer, lang]
   );
 
   const whatsappUrl = useMemo(
-    () => buildOrderWhatsAppUrl(items, customer, lang),
-    [items, customer, lang]
+    () => buildOrderWhatsAppUrl(items, normalizedCustomer, lang),
+    [items, normalizedCustomer, lang]
   );
 
   if (!drawerOpen) return null;
 
+  const handleCustomerChange = (patch: Partial<typeof customer>) => {
+    updateCustomer(patch);
+    setFieldErrors({});
+    setFormError(null);
+    setDispatchState('idle');
+  };
+
   const handleSendWhatsApp = () => {
-    if (!customer.name.trim() || !customer.phone.trim() || !customer.city.trim()) {
+    if (cooldown || Date.now() - lastDispatchRef.current < 3000) {
+      setFormError(t.order.duplicateSendNotice);
+      return;
+    }
+    if (invalidItemIds.length > 0) {
+      setFormError(t.order.invalidItemsError);
+      return;
+    }
+    const errors = validateCustomerDetails(customer, lang);
+    setFieldErrors(errors);
+    if (hasCustomerErrors(errors)) {
       setFormError(t.order.validationError);
       return;
     }
     setFormError(null);
+    lastDispatchRef.current = Date.now();
+    setCooldown(true);
+    window.setTimeout(() => setCooldown(false), 3000);
+
     const win = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
     if (win) {
       setDispatchState('opened');
@@ -67,42 +124,52 @@ export const OrderDrawer: React.FC = () => {
 
   const handleCopy = async () => {
     try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
       await navigator.clipboard.writeText(summaryText);
       setCopied(true);
+      setCopyFailed(false);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
-      // fallback ignored
+      setCopyFailed(true);
     }
   };
 
   return (
     <div
       className="fixed inset-0 z-50 flex justify-end bg-navy/60 backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t.order.title}
+      role="presentation"
     >
       {/* Backdrop click closes */}
-      <div className="flex-1" onClick={() => setDrawerOpen(false)} />
+      <div className="flex-1" onClick={closeDrawer} aria-hidden="true" />
 
       {/* Drawer Panel */}
-      <div className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="order-drawer-title"
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-steel-200 bg-navy px-5 py-4 text-white">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="h-5 w-5 text-safety" />
+            <ShoppingBag className="h-5 w-5 text-safety" aria-hidden="true" />
             <div>
-              <h2 className="text-base font-bold">{t.order.title}</h2>
+              <h2 id="order-drawer-title" className="text-base font-bold">
+                {t.order.title}
+              </h2>
               <p className="text-xs text-steel-300">
                 {items.length} {t.order.itemsCount}
+                {totalUnits > 0 && ` • ${t.order.totalUnits}: ${totalUnits}`}
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={() => setDrawerOpen(false)}
-            className="rounded-lg p-1.5 text-steel-300 transition hover:bg-white/10 hover:text-white"
-            aria-label="Close"
+            onClick={closeDrawer}
+            className="rounded-lg p-2 text-steel-300 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-safety"
+            aria-label={t.order.close}
           >
             <X className="h-5 w-5" />
           </button>
@@ -110,16 +177,30 @@ export const OrderDrawer: React.FC = () => {
 
         {/* Body */}
         <div className="panel-scroll flex-1 space-y-5 overflow-y-auto p-5">
+          {storageWarning && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-lg bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-amber-200"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {storageWarning === 'quota'
+                  ? t.order.storageWarningQuota
+                  : t.order.storageWarningCorrupt}
+              </span>
+            </div>
+          )}
+
           {items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-14 text-center">
               <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-steel-100 text-steel-400">
-                <ShoppingBag className="h-7 w-7" />
+                <ShoppingBag className="h-7 w-7" aria-hidden="true" />
               </div>
               <h3 className="text-base font-bold text-navy">{t.order.emptyTitle}</h3>
               <p className="mt-1.5 max-w-xs text-sm text-steel-500">{t.order.emptyDesc}</p>
               <Link
                 to="/configurator"
-                onClick={() => setDrawerOpen(false)}
+                onClick={closeDrawer}
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-safety px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-safety-dark"
               >
                 {t.order.startConfiguring}
@@ -136,16 +217,23 @@ export const OrderDrawer: React.FC = () => {
                   const mat = SHELF_MATERIALS.find((m) => m.id === item.config.shelfMaterial);
                   const frameC = RACK_COLORS.find((c) => c.id === item.config.frameColor);
                   const beamC = RACK_COLORS.find((c) => c.id === item.config.beamColor);
+                  const invalid = invalidItemIds.includes(item.id);
 
                   return (
                     <div
                       key={item.id}
-                      className="rounded-xl border border-steel-200 bg-steel-50/70 p-3.5"
+                      className={`rounded-xl border p-3.5 ${
+                        invalid
+                          ? 'border-red-300 bg-red-50/70'
+                          : 'border-steel-200 bg-steel-50/70'
+                      }`}
                     >
                       <div className="flex items-start gap-3">
                         <img
                           src={item.previewDataUrl || prod.image}
-                          alt={prod.name}
+                          alt={lang === 'ur' ? prod.nameUr : prod.name}
+                          width={64}
+                          height={64}
                           className="h-16 w-16 shrink-0 rounded-lg border border-steel-200 bg-white object-cover"
                         />
                         <div className="min-w-0 flex-1">
@@ -162,8 +250,8 @@ export const OrderDrawer: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => removeItem(item.id)}
-                              className="rounded-md p-1 text-steel-400 transition hover:bg-red-50 hover:text-red-600"
-                              title={t.order.remove}
+                              className="rounded-md p-1.5 text-steel-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-safety"
+                              aria-label={`${t.order.remove}: ${lang === 'ur' ? prod.nameUr : prod.name} [${item.refCode}]`}
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -183,6 +271,12 @@ export const OrderDrawer: React.FC = () => {
                             </div>
                           </div>
 
+                          {invalid && (
+                            <p className="mt-2 text-[11px] font-semibold text-red-700">
+                              {t.order.invalidItemsError}
+                            </p>
+                          )}
+
                           <div className="mt-2.5 flex items-center justify-between">
                             <span className="text-xs font-semibold text-navy">
                               {lang === 'ur' ? price.labelUr : price.labelEn}
@@ -191,7 +285,8 @@ export const OrderDrawer: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.id, item.config.quantity - 1)}
-                                className="flex h-6 w-6 items-center justify-center rounded border border-steel-300 bg-white text-navy hover:bg-steel-100"
+                                className="flex h-7 w-7 items-center justify-center rounded border border-steel-300 bg-white text-navy hover:bg-steel-100"
+                                aria-label={`${t.configurator.quantity}: ${item.config.quantity - 1}`}
                               >
                                 <Minus className="h-3 w-3" />
                               </button>
@@ -201,7 +296,8 @@ export const OrderDrawer: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => updateQuantity(item.id, item.config.quantity + 1)}
-                                className="flex h-6 w-6 items-center justify-center rounded border border-steel-300 bg-white text-navy hover:bg-steel-100"
+                                className="flex h-7 w-7 items-center justify-center rounded border border-steel-300 bg-white text-navy hover:bg-steel-100"
+                                aria-label={`${t.configurator.quantity}: ${item.config.quantity + 1}`}
                               >
                                 <Plus className="h-3 w-3" />
                               </button>
@@ -222,53 +318,86 @@ export const OrderDrawer: React.FC = () => {
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-steel-700">
+                    <label htmlFor="order-name" className="mb-1 block text-xs font-semibold text-steel-700">
                       {t.order.nameLabel}
                     </label>
                     <input
+                      id="order-name"
                       type="text"
+                      autoComplete="name"
+                      maxLength={CUSTOMER_LIMITS.name}
                       value={customer.name}
-                      onChange={(e) => updateCustomer({ name: e.target.value })}
+                      aria-invalid={Boolean(fieldErrors.name)}
+                      aria-describedby={fieldErrors.name ? 'order-name-error' : undefined}
+                      onChange={(e) => handleCustomerChange({ name: e.target.value })}
                       placeholder={t.order.namePlaceholder}
                       className="w-full rounded-lg border border-steel-300 px-3 py-2 text-sm text-navy outline-none focus:border-safety focus:ring-1 focus:ring-safety"
                     />
+                    {fieldErrors.name && (
+                      <p id="order-name-error" className="mt-1 text-[11px] text-red-700">
+                        {fieldErrors.name}
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="mb-1 block text-xs font-semibold text-steel-700">
+                    <label htmlFor="order-phone" className="mb-1 block text-xs font-semibold text-steel-700">
                       {t.order.phoneLabel}
                     </label>
                     <input
+                      id="order-phone"
                       type="tel"
+                      autoComplete="tel"
+                      inputMode="tel"
+                      maxLength={CUSTOMER_LIMITS.phone}
                       value={customer.phone}
-                      onChange={(e) => updateCustomer({ phone: e.target.value })}
+                      aria-invalid={Boolean(fieldErrors.phone)}
+                      aria-describedby={fieldErrors.phone ? 'order-phone-error' : undefined}
+                      onChange={(e) => handleCustomerChange({ phone: e.target.value })}
+                      onBlur={() => updateCustomer({ phone: normalizePhone(customer.phone) })}
                       placeholder={t.order.phonePlaceholder}
                       className="w-full rounded-lg border border-steel-300 px-3 py-2 text-sm text-navy outline-none focus:border-safety focus:ring-1 focus:ring-safety ltr-keep"
                     />
+                    {fieldErrors.phone && (
+                      <p id="order-phone-error" className="mt-1 text-[11px] text-red-700">
+                        {fieldErrors.phone}
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-steel-700">
+                  <label htmlFor="order-city" className="mb-1 block text-xs font-semibold text-steel-700">
                     {t.order.cityLabel}
                   </label>
                   <input
+                    id="order-city"
                     type="text"
+                    autoComplete="address-level2"
+                    maxLength={CUSTOMER_LIMITS.city}
                     value={customer.city}
-                    onChange={(e) => updateCustomer({ city: e.target.value })}
+                    aria-invalid={Boolean(fieldErrors.city)}
+                    aria-describedby={fieldErrors.city ? 'order-city-error' : undefined}
+                    onChange={(e) => handleCustomerChange({ city: e.target.value })}
                     placeholder={t.order.cityPlaceholder}
                     className="w-full rounded-lg border border-steel-300 px-3 py-2 text-sm text-navy outline-none focus:border-safety focus:ring-1 focus:ring-safety"
                   />
+                  {fieldErrors.city && (
+                    <p id="order-city-error" className="mt-1 text-[11px] text-red-700">
+                      {fieldErrors.city}
+                    </p>
+                  )}
                 </div>
 
                 {/* Installation toggle */}
-                <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-steel-700">
+                <fieldset>
+                  <legend className="mb-1.5 block text-xs font-semibold text-steel-700">
                     {t.order.installationLabel}
-                  </label>
+                  </legend>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
-                      onClick={() => updateCustomer({ installationRequired: true })}
+                      aria-pressed={customer.installationRequired}
+                      onClick={() => handleCustomerChange({ installationRequired: true })}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                         customer.installationRequired
                           ? 'border-safety bg-safety-50 text-navy'
@@ -279,7 +408,8 @@ export const OrderDrawer: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => updateCustomer({ installationRequired: false })}
+                      aria-pressed={!customer.installationRequired}
+                      onClick={() => handleCustomerChange({ installationRequired: false })}
                       className={`rounded-lg border px-3 py-2 text-xs font-semibold transition ${
                         !customer.installationRequired
                           ? 'border-navy bg-navy text-white'
@@ -289,25 +419,34 @@ export const OrderDrawer: React.FC = () => {
                       {t.order.installationNo}
                     </button>
                   </div>
-                </div>
+                </fieldset>
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-steel-700">
+                  <label htmlFor="order-notes" className="mb-1 block text-xs font-semibold text-steel-700">
                     {t.order.notesLabel}
                   </label>
                   <textarea
+                    id="order-notes"
                     rows={2}
+                    maxLength={CUSTOMER_LIMITS.notes}
                     value={customer.notes}
-                    onChange={(e) => updateCustomer({ notes: e.target.value })}
+                    aria-invalid={Boolean(fieldErrors.notes)}
+                    aria-describedby={fieldErrors.notes ? 'order-notes-error' : undefined}
+                    onChange={(e) => handleCustomerChange({ notes: e.target.value })}
                     placeholder={t.order.notesPlaceholder}
                     className="w-full rounded-lg border border-steel-300 px-3 py-2 text-sm text-navy outline-none focus:border-safety focus:ring-1 focus:ring-safety"
                   />
+                  {fieldErrors.notes && (
+                    <p id="order-notes-error" className="mt-1 text-[11px] text-red-700">
+                      {fieldErrors.notes}
+                    </p>
+                  )}
                 </div>
               </div>
 
               {/* Order Summary Preview */}
               <div className="rounded-xl border border-steel-200 bg-steel-50 p-3.5">
-                <div className="mb-2 flex items-center justify-between">
+                <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-steel-600">
                     {t.order.summaryPreview}
                   </span>
@@ -318,12 +457,12 @@ export const OrderDrawer: React.FC = () => {
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3.5 w-3.5 text-whatsapp" />
+                        <Check className="h-3.5 w-3.5 text-whatsapp" aria-hidden="true" />
                         <span>{t.order.copied}</span>
                       </>
                     ) : (
                       <>
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t.order.copySummary}</span>
                       </>
                     )}
@@ -332,22 +471,26 @@ export const OrderDrawer: React.FC = () => {
                 <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white p-2.5 text-[11px] leading-relaxed text-steel-700 ring-1 ring-steel-200">
                   {summaryText}
                 </pre>
+                {copyFailed && (
+                  <p className="mt-1.5 text-[11px] text-amber-800">{t.order.copyFailed}</p>
+                )}
+                <p className="mt-2 text-[11px] text-steel-500">{t.order.notSubmittedNotice}</p>
               </div>
 
               {formError && (
-                <div className="rounded-lg bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
+                <div role="alert" className="rounded-lg bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-700 ring-1 ring-red-200">
                   {formError}
                 </div>
               )}
 
               {dispatchState === 'opened' && (
-                <div className="rounded-lg bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900 ring-1 ring-emerald-200">
+                <div role="status" className="rounded-lg bg-emerald-50 px-3.5 py-2.5 text-xs font-medium text-emerald-900 ring-1 ring-emerald-200">
                   {t.order.whatsappOpenedNotice}
                 </div>
               )}
 
               {dispatchState === 'blocked' && (
-                <div className="space-y-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
+                <div role="status" className="space-y-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
                   <p>{t.order.whatsappBlockedNotice}</p>
                   <a
                     href={whatsappUrl}
@@ -355,7 +498,7 @@ export const OrderDrawer: React.FC = () => {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1.5 rounded-lg bg-whatsapp px-3 py-1.5 font-bold text-white"
                   >
-                    <ExternalLink className="h-3.5 w-3.5" />
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{t.order.openWhatsappDirect}</span>
                   </a>
                 </div>
@@ -370,9 +513,10 @@ export const OrderDrawer: React.FC = () => {
             <button
               type="button"
               onClick={handleSendWhatsApp}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-whatsapp px-5 py-3.5 text-sm font-bold text-white shadow transition hover:bg-whatsapp-dark"
+              disabled={cooldown || invalidItemIds.length > 0}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-whatsapp px-5 py-3.5 text-sm font-bold text-white shadow transition hover:bg-whatsapp-dark disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <MessageCircle className="h-5 w-5" />
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
               <span>{t.order.sendWhatsapp}</span>
             </button>
             <p className="mt-2 text-center text-[11px] text-steel-500">{t.order.noPaymentNote}</p>

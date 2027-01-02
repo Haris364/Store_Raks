@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { Edges, Html, Line } from '@react-three/drei';
 import { COLOR_HEX_MAP, SHELF_MATERIALS } from '../../data/products';
@@ -80,9 +80,18 @@ export const RackModel3D: React.FC<RackModel3DProps> = ({
   visibility,
 }) => {
   const textures = useMemo(() => createProceduralTextures(), []);
+  const rootRef = useRef<THREE.Group>(null);
 
   useEffect(() => {
+    const root = rootRef.current;
     return () => {
+      root?.traverse((obj) => {
+        if (obj instanceof THREE.Mesh) {
+          obj.geometry?.dispose();
+          const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+          materials.forEach((mat) => mat?.dispose());
+        }
+      });
       textures.dispose();
     };
   }, [textures]);
@@ -231,7 +240,7 @@ export const RackModel3D: React.FC<RackModel3DProps> = ({
   const clearDepth = Math.max(0.15, D - uprightSize);
 
   return (
-    <group position={[0, 0, 0]}>
+    <group ref={rootRef} position={[0, 0, 0]}>
       {/* 1. BASE PLATES & ANCHOR BOLTS */}
       {visibility.basePlates &&
         uprightPositions.map(([ux, uz], idx) => (
@@ -608,10 +617,10 @@ export const RackModel3D: React.FC<RackModel3DProps> = ({
       {/* 5. ENGINEERING DIMENSION ANNOTATIONS */}
       {isEngineering && visibility.dimensions && (
         <group>
-          {/* Total Height (left side) */}
+          {/* Total Height (left side, inset to stay inside narrow mobile viewports) */}
           <DimensionBar
-            start={[-W / 2 - 0.28, 0, halfD]}
-            end={[-W / 2 - 0.28, H, halfD]}
+            start={[-W / 2 - 0.16, 0, halfD]}
+            end={[-W / 2 - 0.16, H, halfD]}
             tickDir={[1, 0, 0]}
             label={`H: ${config.heightMm} mm`}
             color="#E97824"
@@ -619,17 +628,17 @@ export const RackModel3D: React.FC<RackModel3DProps> = ({
 
           {/* Total Width (front bottom) */}
           <DimensionBar
-            start={[-W / 2, 0.02, D / 2 + 0.26]}
-            end={[W / 2, 0.02, D / 2 + 0.26]}
+            start={[-W / 2, 0.02, D / 2 + 0.22]}
+            end={[W / 2, 0.02, D / 2 + 0.22]}
             tickDir={[0, 0, 1]}
             label={`W: ${config.widthMm} mm`}
             color="#151D2B"
           />
 
-          {/* Total Depth (right side bottom) */}
+          {/* Total Depth (right side top — cleanly separated above top shelf tag) */}
           <DimensionBar
-            start={[W / 2 + 0.26, 0.02, -D / 2]}
-            end={[W / 2 + 0.26, 0.02, D / 2]}
+            start={[W / 2 + 0.22, H + 0.36, -D / 2]}
+            end={[W / 2 + 0.22, H + 0.36, D / 2]}
             tickDir={[1, 0, 0]}
             label={`D: ${config.depthMm} mm`}
             color="#14449C"
@@ -639,7 +648,7 @@ export const RackModel3D: React.FC<RackModel3DProps> = ({
           {shelfYs.map((y, idx) => (
             <Html
               key={`lvl-tag-${idx}`}
-              position={[W / 2 + 0.16, y, halfD]}
+              position={[W / 2 + 0.14, y, halfD]}
               center
               distanceFactor={6.5}
               zIndexRange={[8, 0]}

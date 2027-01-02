@@ -12,6 +12,7 @@ import {
   UPRIGHT_PROFILES,
 } from '../data/products';
 import { CustomerDetails, Language, OrderItem, RackConfiguration } from '../types/rack';
+import { normalizePhone } from './validation';
 
 function findLabel<T extends { id: string; labelEn: string; labelUr: string }>(
   list: T[],
@@ -40,24 +41,27 @@ export function formatSingleConfigLines(
   const beamColorLabel = findLabel(RACK_COLORS, config.beamColor, lang);
 
   if (lang === 'ur') {
-    const lines = [
+    return [
       `• ${config.quantity} × ${product.nameUr} (${product.name})${refCode ? ` [${refCode}]` : ''}`,
       `  قسم: ${category.labelUr}`,
       `  سائز (اونچائی × چوڑائی × گہرائی): ${config.heightMm} × ${config.widthMm} × ${config.depthMm} mm`,
-      `  شیلف کی تعداد: ${config.shelfCount} (${config.spacingMode === 'uniform' ? 'برابر فاصلہ' : 'کسٹم فاصلہ: ' + config.shelfPositionsMm.join(', ') + ' mm'})`,
-      `  ڈھانچہ: ${uprightLabel} | ${beamLabel} | ${bracingLabel} | ${basePlateLabel}`,
-      `  شیلف میٹیریل: ${materialLabel}`,
+      `  شیلف کی تعداد: ${config.shelfCount} (${
+        config.spacingMode === 'uniform'
+          ? 'یکساں فاصلہ'
+          : 'اپنی مرضی کی بلندیاں: ' + [...config.shelfPositionsMm].sort((a, b) => a - b).join(', ') + ' mm'
+      })`,
+      `  ساخت: ${uprightLabel} | ${beamLabel} | ${bracingLabel} | ${basePlateLabel}`,
+      `  شیلف میٹریل: ${materialLabel}`,
       `  رنگ: فریم ${frameColorLabel} / بیم ${beamColorLabel}`,
       `  قیمت: ${price.labelUr}`,
     ];
-    return lines;
   }
 
   return [
     `• ${config.quantity} × ${product.name}${refCode ? ` [${refCode}]` : ''}`,
     `  Category: ${category.labelEn}`,
     `  Dimensions (H × W × D): ${formatMmWithFeet(config.heightMm)} × ${formatMmWithFeet(config.widthMm)} × ${formatMmWithFeet(config.depthMm)}`,
-    `  Shelves: ${config.shelfCount} levels (${config.spacingMode === 'uniform' ? 'Uniform spacing' : 'Custom elevations: ' + config.shelfPositionsMm.join(', ') + ' mm'})`,
+    `  Shelves: ${config.shelfCount} levels (${config.spacingMode === 'uniform' ? 'Uniform spacing' : 'Custom elevations: ' + [...config.shelfPositionsMm].sort((a, b) => a - b).join(', ') + ' mm'})`,
     `  Structure: ${uprightLabel} | ${beamLabel} | ${bracingLabel} | ${basePlateLabel}`,
     `  Shelf Material: ${materialLabel}`,
     `  Colors: Frame ${frameColorLabel} / Beams ${beamColorLabel}`,
@@ -72,7 +76,7 @@ export function buildOrderSummaryText(
 ): string {
   if (lang === 'ur') {
     const lines: string[] = [
-      'السلام علیکم، ریک اسٹوریج سلوشنز سے درج ذیل ریک آرڈر / کوٹیشن درکار ہے:',
+      'السلام علیکم، مجھے Rack Storage Solutions سے درج ذیل کنفیگر شدہ ریکوں کا کوٹیشن چاہیے:',
       '',
     ];
     items.forEach((item, idx) => {
@@ -82,10 +86,10 @@ export function buildOrderSummaryText(
     });
     lines.push('--- کسٹمر کی تفصیلات ---');
     if (customer.name.trim()) lines.push(`نام: ${customer.name.trim()}`);
-    if (customer.phone.trim()) lines.push(`فون: ${customer.phone.trim()}`);
+    if (customer.phone.trim()) lines.push(`فون: ${normalizePhone(customer.phone)}`);
     if (customer.city.trim()) lines.push(`شہر: ${customer.city.trim()}`);
-    lines.push(`انسٹالیشن درکار ہے: ${customer.installationRequired ? 'جی ہاں' : 'نہیں'}`);
-    if (customer.notes.trim()) lines.push(`اضافی ہدایات: ${customer.notes.trim()}`);
+    lines.push(`انسٹالیشن درکار ہے: ${customer.installationRequired ? 'ہاں' : 'نہیں'}`);
+    if (customer.notes.trim()) lines.push(`اضافی نوٹ: ${customer.notes.trim()}`);
     return lines.join('\n');
   }
 
@@ -100,7 +104,7 @@ export function buildOrderSummaryText(
   });
   lines.push('--- Customer Details ---');
   if (customer.name.trim()) lines.push(`Name: ${customer.name.trim()}`);
-  if (customer.phone.trim()) lines.push(`Phone: ${customer.phone.trim()}`);
+  if (customer.phone.trim()) lines.push(`Phone: ${normalizePhone(customer.phone)}`);
   if (customer.city.trim()) lines.push(`City: ${customer.city.trim()}`);
   lines.push(`Installation Required: ${customer.installationRequired ? 'Yes' : 'No'}`);
   if (customer.notes.trim()) lines.push(`Additional Notes: ${customer.notes.trim()}`);
@@ -119,7 +123,7 @@ export function buildOrderWhatsAppUrl(
 export function buildSingleQuoteWhatsAppUrl(config: RackConfiguration, lang: Language): string {
   const header =
     lang === 'ur'
-      ? 'السلام علیکم، مجھے اس ریک کی قیمت / کوٹیشن چاہیے:'
+      ? 'السلام علیکم، مجھے اس کنفیگر شدہ ریک کا کوٹیشن / قیمت چاہیے:'
       : 'Assalam o Alaikum, I would like a quotation for this configured rack:';
   const lines = [header, '', ...formatSingleConfigLines(config, lang)];
   return `https://wa.me/${COMPANY.whatsappNumber}?text=${encodeURIComponent(lines.join('\n'))}`;

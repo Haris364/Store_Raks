@@ -3,9 +3,18 @@ import { Link } from 'react-router-dom';
 import { CheckCircle2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react';
 import { buildGeneralWhatsAppUrl, COMPANY } from '../data/company';
 import { useLanguage } from '../context/LanguageContext';
+import { usePageMeta } from '../hooks/usePageMeta';
 
 export const ContactPage: React.FC = () => {
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
+
+  usePageMeta({
+    titleEn: t.contact.heading,
+    titleUr: t.contact.heading,
+    descriptionEn: `${t.contact.subheading} ${COMPANY.addressFull}`,
+    descriptionUr: `${t.contact.subheading} ${COMPANY.addressFull}`,
+    lang,
+  });
 
   return (
     <div className="min-h-screen bg-steel-50 py-12 sm:py-16">
@@ -18,7 +27,7 @@ export const ContactPage: React.FC = () => {
 
             <div className="mt-7 space-y-5">
               <div className="flex items-start gap-3">
-                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-safety" />
+                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-safety" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-steel-400">
                     {t.home.phoneLabel}
@@ -33,7 +42,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-safety" />
+                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-safety" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-steel-400">
                     {t.home.emailLabel}
@@ -48,7 +57,7 @@ export const ContactPage: React.FC = () => {
               </div>
 
               <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-safety" />
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-safety" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-steel-400">
                     {t.home.addressLabel}
@@ -65,7 +74,7 @@ export const ContactPage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-whatsapp px-5 py-3 text-sm font-bold text-white transition hover:bg-whatsapp-dark"
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 <span>{t.home.chatWhatsapp}</span>
               </a>
               <Link
@@ -85,7 +94,7 @@ export const ContactPage: React.FC = () => {
             <ul className="mt-5 space-y-3.5 text-sm text-steel-700">
               {t.contact.quickPriceItems.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safety" />
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safety" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}

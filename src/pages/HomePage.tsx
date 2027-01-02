@@ -9,8 +9,6 @@ import {
   MessageCircle,
   Phone,
   Quote,
-  Search,
-  X,
 } from 'lucide-react';
 import {
   buildGeneralWhatsAppUrl,
@@ -18,10 +16,13 @@ import {
   GALLERY_ITEMS,
   VERIFIED_REVIEW,
 } from '../data/company';
-import { createDefaultConfig, PRODUCTS, RACK_CATEGORIES } from '../data/products';
+import { createDefaultConfig, PRODUCTS } from '../data/products';
 import { RackCategoryId, VisualizationMode } from '../types/rack';
 import { useLanguage } from '../context/LanguageContext';
-import { ProductCard } from '../components/catalog/ProductCard';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { CatalogFilters, CatalogResults } from '../components/catalog/CatalogGrid';
+import { ViewportErrorBoundary } from '../components/configurator/ViewportErrorBoundary';
+import { Modal } from '../components/layout/Modal';
 
 const RackViewport3D = lazy(() =>
   import('../components/configurator/RackViewport3D').then((m) => ({ default: m.RackViewport3D }))
@@ -37,29 +38,28 @@ export const HomePage: React.FC = () => {
 
   const heroPreviewConfig = useMemo(() => createDefaultConfig(PRODUCTS[0]), []);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return PRODUCTS.filter((p) => {
-      const catMatch = selectedCategory === 'all' || p.category === selectedCategory;
-      if (!catMatch) return false;
-      if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.nameUr.includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.descriptionUr.includes(q)
-      );
-    });
-  }, [selectedCategory, searchQuery]);
+  usePageMeta({
+    titleEn: '3D Rack Configurator & Industrial Shelving',
+    titleUr: '3D ریک کنفیگریٹر اور صنعتی شیلفنگ',
+    descriptionEn:
+      'Custom steel and industrial storage racks manufactured in Gujranwala and delivered all over Pakistan. Configure racks in 3D and request a quotation on WhatsApp.',
+    descriptionUr:
+      'گوجرانوالہ میں تیار کردہ کسٹم اسٹیل اور صنعتی اسٹوریج ریک، پورے پاکستان میں ڈیلیوری۔ 3D میں ریک ترتیب دیں اور واٹس ایپ پر کوٹیشن مانگیں۔',
+    lang,
+  });
 
   return (
     <div>
       {/* 1. INDUSTRIAL HERO */}
       <section className="relative overflow-hidden bg-navy text-white">
-        <div className="absolute inset-0">
+        <div className="absolute inset-0" aria-hidden="true">
           <img
             src="/img/warehouse.webp"
-            alt="Warehouse aisle with industrial pallet racks"
+            alt=""
+            width={1600}
+            height={900}
+            fetchPriority="high"
+            decoding="async"
             className="h-full w-full object-cover opacity-25"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-navy via-navy/92 to-navy/75" />
@@ -82,9 +82,9 @@ export const HomePage: React.FC = () => {
                 to="/configurator"
                 className="inline-flex items-center gap-2 rounded-xl bg-safety px-6 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-safety-dark"
               >
-                <Box className="h-4 w-4" />
+                <Box className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.ctaConfigurator}</span>
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <a
                 href="#shop"
@@ -98,15 +98,18 @@ export const HomePage: React.FC = () => {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-xl bg-whatsapp px-5 py-3.5 text-sm font-bold text-white transition hover:bg-whatsapp-dark"
               >
-                <MessageCircle className="h-4 w-4" />
+                <MessageCircle className="h-4 w-4" aria-hidden="true" />
                 <span>{t.hero.ctaWhatsapp}</span>
               </a>
             </div>
 
             <div className="mt-10 grid max-w-xl grid-cols-3 gap-4 border-t border-white/10 pt-6">
               {[t.hero.statTypes, t.hero.statCustom, t.hero.statDelivery].map((stat, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs font-semibold text-steel-200 sm:text-sm">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-safety" />
+                <div
+                  key={idx}
+                  className="flex items-center gap-2 text-xs font-semibold text-steel-200 sm:text-sm"
+                >
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-safety" aria-hidden="true" />
                   <span>{stat}</span>
                 </div>
               ))}
@@ -120,7 +123,7 @@ export const HomePage: React.FC = () => {
         <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <span className="text-xs font-bold uppercase tracking-widest text-safety">
-              Three.js • WebGL • CAD Mode
+              {t.home.techBadge}
             </span>
             <h2 className="mt-2 font-display text-2xl font-extrabold text-navy sm:text-3xl">
               {t.home.configuratorBannerTitle}
@@ -129,9 +132,10 @@ export const HomePage: React.FC = () => {
               {t.home.configuratorBannerSubtitle}
             </p>
 
-            <div className="mt-5 flex items-center gap-2">
+            <div className="mt-5 flex items-center gap-2" role="group" aria-label={t.configurator.visibilityTitle}>
               <button
                 type="button"
+                aria-pressed={previewMode === 'realistic'}
                 onClick={() => setPreviewMode('realistic')}
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
                   previewMode === 'realistic'
@@ -143,6 +147,7 @@ export const HomePage: React.FC = () => {
               </button>
               <button
                 type="button"
+                aria-pressed={previewMode === 'engineering'}
                 onClick={() => setPreviewMode('engineering')}
                 className={`rounded-lg px-3.5 py-2 text-xs font-bold transition ${
                   previewMode === 'engineering'
@@ -159,7 +164,7 @@ export const HomePage: React.FC = () => {
                 to="/configurator"
                 className="inline-flex items-center gap-2 rounded-xl bg-safety px-6 py-3 text-sm font-bold text-white shadow transition hover:bg-safety-dark"
               >
-                <Box className="h-4 w-4" />
+                <Box className="h-4 w-4" aria-hidden="true" />
                 <span>{t.home.openFullConfigurator}</span>
               </Link>
             </div>
@@ -167,30 +172,35 @@ export const HomePage: React.FC = () => {
 
           <div className="lg:col-span-7">
             <div className="h-[360px] w-full overflow-hidden rounded-2xl border border-steel-200 bg-steel-100 shadow-industrial sm:h-[420px]">
-              <Suspense
-                fallback={
-                  <div className="flex h-full items-center justify-center text-sm text-steel-500">
-                    Loading 3D Preview...
-                  </div>
-                }
-              >
-                <RackViewport3D
-                  config={heroPreviewConfig}
-                  styleVariant="pallet"
-                  mode={previewMode}
-                  visibility={{
-                    uprights: true,
-                    beams: true,
-                    bracing: true,
-                    shelves: true,
-                    basePlates: true,
-                    dimensions: true,
-                  }}
-                  cameraPreset="isometric"
-                  presetTrigger={0}
-                  compact
-                />
-              </Suspense>
+              <ViewportErrorBoundary>
+                <Suspense
+                  fallback={
+                    <div
+                      role="status"
+                      className="flex h-full items-center justify-center text-sm text-steel-500"
+                    >
+                      {t.configurator.loading3d}
+                    </div>
+                  }
+                >
+                  <RackViewport3D
+                    config={heroPreviewConfig}
+                    styleVariant="pallet"
+                    mode={previewMode}
+                    visibility={{
+                      uprights: true,
+                      beams: true,
+                      bracing: true,
+                      shelves: true,
+                      basePlates: true,
+                      dimensions: true,
+                    }}
+                    cameraPreset="isometric"
+                    presetTrigger={0}
+                    compact
+                  />
+                </Suspense>
+              </ViewportErrorBoundary>
             </div>
           </div>
         </div>
@@ -199,61 +209,14 @@ export const HomePage: React.FC = () => {
       {/* 3. SHOP CATALOG (14 PRODUCTS) */}
       <section id="shop" className="bg-steel-50 py-14 sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <h2 className="font-display text-2xl font-extrabold text-navy sm:text-3xl">
-                {t.home.shopHeading}
-              </h2>
-              <p className="mt-1.5 text-sm text-steel-600">{t.home.shopSubtitle}</p>
-            </div>
-
-            <div className="relative w-full md:w-80">
-              <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-steel-400" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t.home.searchPlaceholder}
-                className="w-full rounded-xl border border-steel-200 bg-white py-2.5 pe-4 ps-9 text-sm text-navy shadow-xs outline-none focus:border-safety focus:ring-1 focus:ring-safety"
-              />
-            </div>
-          </div>
-
-          {/* Category Filter Pills */}
-          <div className="mt-6 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory('all')}
-              className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
-                selectedCategory === 'all'
-                  ? 'bg-navy text-white shadow-sm'
-                  : 'bg-white text-steel-700 ring-1 ring-steel-200 hover:bg-steel-100'
-              }`}
-            >
-              {t.home.allCategories}
-            </button>
-            {RACK_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`rounded-full px-4 py-1.5 text-xs font-bold transition ${
-                  selectedCategory === cat.id
-                    ? 'bg-navy text-white shadow-sm'
-                    : 'bg-white text-steel-700 ring-1 ring-steel-200 hover:bg-steel-100'
-                }`}
-              >
-                {lang === 'ur' ? cat.labelUr : cat.labelEn}
-              </button>
-            ))}
-          </div>
-
-          {/* Product Grid */}
-          <div className="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {filteredProducts.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
+          <CatalogFilters
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            searchId="home-catalog-search"
+          />
+          <CatalogResults selectedCategory={selectedCategory} searchQuery={searchQuery} />
         </div>
       </section>
 
@@ -268,31 +231,29 @@ export const HomePage: React.FC = () => {
           </div>
 
           <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-5">
-            {GALLERY_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() =>
-                  setLightboxImage({
-                    src: item.image,
-                    title: lang === 'ur' ? item.titleUr : item.titleEn,
-                  })
-                }
-                className="group overflow-hidden rounded-2xl border border-white/10 bg-navy-800 text-start transition hover:border-safety/60"
-              >
-                <div className="aspect-square overflow-hidden bg-navy-950">
-                  <img
-                    src={item.image}
-                    alt={lang === 'ur' ? item.titleUr : item.titleEn}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                  />
-                </div>
-                <div className="p-3 text-xs font-semibold text-steel-200">
-                  {lang === 'ur' ? item.titleUr : item.titleEn}
-                </div>
-              </button>
-            ))}
+            {GALLERY_ITEMS.map((item) => {
+              const title = lang === 'ur' ? item.titleUr : item.titleEn;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setLightboxImage({ src: item.image, title })}
+                  aria-label={`${t.home.gallerySubtitle} ${title}`}
+                  className="group overflow-hidden rounded-2xl border border-white/10 bg-navy-800 text-start transition hover:border-safety/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-safety"
+                >
+                  <div className="aspect-square overflow-hidden bg-navy-950">
+                    <img
+                      src={item.image}
+                      alt={title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="p-3 text-xs font-semibold text-steel-200">{title}</div>
+                </button>
+              );
+            })}
           </div>
 
           <p className="mt-6 text-xs text-steel-400">{t.home.galleryNote}</p>
@@ -305,19 +266,19 @@ export const HomePage: React.FC = () => {
           <span className="text-xs font-bold uppercase tracking-widest text-safety">
             {t.home.reviewHeading}
           </span>
-          <Quote className="mx-auto mt-4 h-8 w-8 text-navy/30" />
+          <Quote className="mx-auto mt-4 h-8 w-8 text-navy/30" aria-hidden="true" />
           <blockquote className="mt-3 font-display text-2xl font-extrabold text-navy sm:text-4xl ltr-keep">
-            “{VERIFIED_REVIEW.quote}”
+            “{lang === 'ur' ? VERIFIED_REVIEW.quoteUr : VERIFIED_REVIEW.quote}”
           </blockquote>
           <p className="mt-3 text-sm font-semibold text-steel-600">
             {lang === 'ur'
-              ? `${VERIFIED_REVIEW.authorUr}، ${VERIFIED_REVIEW.sourceUr}`
+              ? `${VERIFIED_REVIEW.authorUr} — ${VERIFIED_REVIEW.sourceUr}`
               : `${VERIFIED_REVIEW.author}, ${VERIFIED_REVIEW.sourceEn}`}
           </p>
           <button
             type="button"
             onClick={() => setReviewModalOpen(true)}
-            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-navy bg-white px-5 py-2.5 text-xs font-bold text-navy shadow-xs transition hover:bg-navy hover:text-white"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl border border-navy bg-white px-5 py-2.5 text-xs font-bold text-navy shadow-sm transition hover:bg-navy hover:text-white"
           >
             {t.home.seeReview}
           </button>
@@ -341,7 +302,7 @@ export const HomePage: React.FC = () => {
                   href={COMPANY.phoneHref}
                   className="inline-flex items-center gap-2 rounded-xl bg-safety px-5 py-3 text-sm font-bold text-white transition hover:bg-safety-dark ltr-keep"
                 >
-                  <Phone className="h-4 w-4" />
+                  <Phone className="h-4 w-4" aria-hidden="true" />
                   <span>{COMPANY.phoneDisplay}</span>
                 </a>
                 <a
@@ -350,7 +311,7 @@ export const HomePage: React.FC = () => {
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 rounded-xl bg-whatsapp px-5 py-3 text-sm font-bold text-white transition hover:bg-whatsapp-dark"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <MessageCircle className="h-4 w-4" aria-hidden="true" />
                   <span>{t.home.chatWhatsapp}</span>
                 </a>
               </div>
@@ -358,7 +319,7 @@ export const HomePage: React.FC = () => {
 
             <div className="space-y-4 rounded-2xl bg-white/5 p-5 ring-1 ring-white/10 lg:col-span-5">
               <div className="flex items-start gap-3">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-safety" />
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-safety" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-steel-400">
                     {t.home.addressLabel}
@@ -367,7 +328,7 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-safety" />
+                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-safety" aria-hidden="true" />
                 <div>
                   <div className="text-xs font-bold uppercase tracking-wider text-steel-400">
                     {t.home.emailLabel}
@@ -386,23 +347,15 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Gallery Lightbox Modal */}
-      {lightboxImage && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/85 p-4 backdrop-blur-xs"
-          onClick={() => setLightboxImage(null)}
-        >
-          <div
-            className="relative max-w-3xl overflow-hidden rounded-2xl bg-white shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxImage(null)}
-              className="absolute end-3 top-3 rounded-full bg-navy/80 p-2 text-white hover:bg-navy"
-              aria-label="Close"
-            >
-              <X className="h-5 w-5" />
-            </button>
+      <Modal
+        open={Boolean(lightboxImage)}
+        onClose={() => setLightboxImage(null)}
+        title={lightboxImage?.title || t.home.galleryHeading}
+        closeLabel={t.order.close}
+        wide
+      >
+        {lightboxImage && (
+          <div className="overflow-hidden rounded-2xl bg-white shadow-2xl">
             <img
               src={lightboxImage.src}
               alt={lightboxImage.title}
@@ -410,49 +363,36 @@ export const HomePage: React.FC = () => {
             />
             <div className="p-4 text-sm font-bold text-navy">{lightboxImage.title}</div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Verified Review Modal */}
-      {reviewModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-navy/75 p-4 backdrop-blur-xs"
-          onClick={() => setReviewModalOpen(false)}
-        >
-          <div
-            className="relative w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <h3 className="text-lg font-bold text-navy">
-                  {lang === 'ur' ? 'سید علی نے کیا کہا' : 'What Syed Ali Said'}
-                </h3>
-                <p className="mt-1 text-xs text-steel-500">
-                  {lang === 'ur' ? VERIFIED_REVIEW.introUr : VERIFIED_REVIEW.introEn}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReviewModalOpen(false)}
-                className="rounded-lg p-1.5 text-steel-500 hover:bg-steel-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <ul className="mt-4 space-y-2.5 text-sm text-steel-700">
-              {(lang === 'ur' ? VERIFIED_REVIEW.pointsUr : VERIFIED_REVIEW.pointsEn).map(
-                (pt, idx) => (
-                  <li key={idx} className="flex items-start gap-2.5">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-safety" />
-                    <span>{pt}</span>
-                  </li>
-                )
-              )}
-            </ul>
-          </div>
+      <Modal
+        open={reviewModalOpen}
+        onClose={() => setReviewModalOpen(false)}
+        title={t.home.reviewModalTitle}
+        closeLabel={t.order.close}
+      >
+        <div className="rounded-2xl bg-white p-6 shadow-2xl">
+          <h3 className="text-lg font-bold text-navy">{t.home.reviewModalTitle}</h3>
+          <p className="mt-1 text-xs text-steel-500">
+            {lang === 'ur' ? VERIFIED_REVIEW.introUr : VERIFIED_REVIEW.introEn}
+          </p>
+          <ul className="mt-4 space-y-2.5 text-sm text-steel-700">
+            {(lang === 'ur' ? VERIFIED_REVIEW.pointsUr : VERIFIED_REVIEW.pointsEn).map(
+              (pt, idx) => (
+                <li key={idx} className="flex items-start gap-2.5">
+                  <CheckCircle2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-safety"
+                    aria-hidden="true"
+                  />
+                  <span>{pt}</span>
+                </li>
+              )
+            )}
+          </ul>
         </div>
-      )}
+      </Modal>
     </div>
   );
 };

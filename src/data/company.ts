@@ -10,7 +10,7 @@ export const COMPANY = {
   city: 'Gujranwala',
   country: 'Pakistan',
   deliveryCoverageEn: 'Made in Gujranwala, delivered all over Pakistan.',
-  deliveryCoverageUr: 'گوجرانوالہ میں تیار، پورے پاکستان میں ڈیلیوری۔',
+  deliveryCoverageUr: 'گوجرانوالہ میں تیار کردہ، پورے پاکستان میں ڈیلیوری۔',
 } as const;
 
 export const VERIFIED_REVIEW = {
@@ -19,8 +19,9 @@ export const VERIFIED_REVIEW = {
   sourceEn: 'Facebook review',
   sourceUr: 'فیس بک ریویو',
   quote: 'Sturdy and well-constructed',
+  quoteUr: 'مضبوط اور اچھی تعمیر شدہ',
   introEn: 'He recommends the company on Facebook. His review in short:',
-  introUr: 'انہوں نے فیس بک پر کمپنی کی سفارش کی۔ ان کے ریویو کا خلاصہ:',
+  introUr: 'انہوں نے فیس بک پر اس کمپنی کی سفارش کی۔ ان کا مختصر ریویو:',
   pointsEn: [
     'The warehouse is better organised and works faster.',
     'Installation went smoothly.',
@@ -29,11 +30,11 @@ export const VERIFIED_REVIEW = {
     'He plans to buy from them again.',
   ],
   pointsUr: [
-    'گودام پہلے سے زیادہ منظم ہو گیا۔',
-    'فٹنگ آسانی سے ہو گئی۔',
-    'ٹیم نے سوالوں کے جواب جلدی دیے۔',
-    'ریک ان کی ضرورت کے مطابق بنے۔',
-    'وہ دوبارہ یہیں سے خریدیں گے۔',
+    'گودام زیادہ منظم ہوا اور کام تیزی سے چلتا ہے۔',
+    'انسٹالیشن آسانی سے مکمل ہوئی۔',
+    'ٹیم کو پروڈکٹ کا علم تھا اور انہوں نے فوری جواب دیا۔',
+    'ریک ان کی ضرورت کے مطابق بنائے گئے۔',
+    'وہ دوبارہ ان سے خریداری کرنے کا ارادہ رکھتے ہیں۔',
   ],
 } as const;
 
@@ -42,25 +43,25 @@ export const GALLERY_ITEMS = [
     id: 'post1',
     image: '/img/post1.webp',
     titleEn: 'Pharmacy, pallet, garment and heavy duty racks',
-    titleUr: 'فارمیسی، پیلیٹ، گارمنٹس اور ہیوی ڈیوٹی ریک',
+    titleUr: 'فارمیسی، پیلٹ، کپڑوں اور ہیوی ڈیوٹی ریک',
   },
   {
     id: 'post2',
     image: '/img/post2.webp',
     titleEn: 'Adjustable racks with sturdy frames',
-    titleUr: 'مضبوط فریم کے ساتھ ایڈجسٹ ایبل ریک',
+    titleUr: 'مضبوط فریموں والے ایڈجسٹ ایبل ریک',
   },
   {
     id: 'post3',
     image: '/img/post3.webp',
     titleEn: 'Trolleys, pallets and warehouse racks',
-    titleUr: 'ٹرالیز، پیلیٹس اور گودام کے ریک',
+    titleUr: 'ٹرالیز، پیلٹس اور گودام ریک',
   },
   {
     id: 'post4',
     image: '/img/post4.webp',
     titleEn: 'Home rack in custom sizes',
-    titleUr: 'آپ کے سائز کے مطابق گھریلو ریک',
+    titleUr: 'حسبِ ضرورت سائز میں گھریلو ریک',
   },
   {
     id: 'post5',

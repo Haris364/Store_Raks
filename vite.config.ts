@@ -1,8 +1,20 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { buildRobotsTxt, buildSitemapXml } from './src/seo/site.ts';
+
+/** Emits robots.txt and sitemap.xml from the canonical SITE_URL at build time. */
+function seoFilesPlugin(): Plugin {
+  return {
+    name: 'rss-seo-files',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobotsTxt() });
+      this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemapXml() });
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), seoFilesPlugin()],
   build: {
     outDir: 'dist',
     sourcemap: false,

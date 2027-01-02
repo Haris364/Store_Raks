@@ -1,20 +1,33 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import { COMPANY } from '../../data/company';
 import { useLanguage } from '../../context/LanguageContext';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
+  const { pathname } = useLocation();
+  const isConfigurator = pathname.startsWith('/configurator');
 
   return (
-    <footer className="border-t border-navy-800 bg-navy text-steel-300">
+    <footer
+      className={`border-t border-navy-800 bg-navy text-steel-300 ${
+        isConfigurator ? 'pb-20 lg:pb-0' : ''
+      }`}
+    >
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
         {/* Brand */}
         <div className="md:col-span-2">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-safety">
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-5 w-5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
                 <path d="M4 3v18M20 3v18M4 7h16M4 13h16M4 19h16" strokeLinecap="round" />
               </svg>
             </div>
@@ -28,7 +41,7 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* Links */}
-        <div>
+        <nav aria-label={t.footer.quickLinks}>
           <h3 className="text-xs font-bold uppercase tracking-wider text-white">
             {t.footer.quickLinks}
           </h3>
@@ -64,7 +77,7 @@ export const Footer: React.FC = () => {
               </Link>
             </li>
           </ul>
-        </div>
+        </nav>
 
         {/* Contact */}
         <div>
@@ -73,19 +86,19 @@ export const Footer: React.FC = () => {
           </h3>
           <ul className="mt-3 space-y-2.5 text-sm">
             <li className="flex items-start gap-2">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-safety" />
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-safety" aria-hidden="true" />
               <a href={COMPANY.phoneHref} className="hover:text-white ltr-keep">
                 {COMPANY.phoneDisplay}
               </a>
             </li>
             <li className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-safety" />
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-safety" aria-hidden="true" />
               <a href={`mailto:${COMPANY.email}`} className="break-all hover:text-white ltr-keep">
                 {COMPANY.email}
               </a>
             </li>
             <li className="flex items-start gap-2">
-              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-safety" />
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-safety" aria-hidden="true" />
               <span className="ltr-keep text-xs leading-relaxed text-steel-400">
                 {COMPANY.addressFull}
               </span>

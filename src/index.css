@@ -13,7 +13,12 @@
   }
 
   html[dir='rtl'] body {
-    line-height: 2.05;
+    line-height: 2.15;
+  }
+
+  html[dir='rtl'] p,
+  html[dir='rtl'] .leading-relaxed {
+    line-height: 2.15;
   }
 
   html[dir='rtl'] h1,

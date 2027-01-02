@@ -23,7 +23,7 @@ export const RACK_CATEGORIES: CategoryMeta[] = [
   {
     id: 'warehouse-pallet',
     labelEn: 'Warehouse Pallet Racks',
-    labelUr: 'ویئرہاؤس پیلیٹ ریک',
+    labelUr: 'گودام پیلٹ ریک',
     shortEn: 'Warehouse',
     shortUr: 'گودام',
   },
@@ -44,9 +44,9 @@ export const RACK_CATEGORIES: CategoryMeta[] = [
   {
     id: 'shop-display',
     labelEn: 'Shop Display Racks',
-    labelUr: 'شاپ ڈسپلے ریک',
+    labelUr: 'دکان ڈسپلے ریک',
     shortEn: 'Shop Display',
-    shortUr: 'شاپ ڈسپلے',
+    shortUr: 'دکان ڈسپلے',
   },
   {
     id: 'pharmacy',
@@ -58,23 +58,23 @@ export const RACK_CATEGORIES: CategoryMeta[] = [
   {
     id: 'office',
     labelEn: 'Office Racks',
-    labelUr: 'آفس ریک',
+    labelUr: 'دفتر ریک',
     shortEn: 'Office',
     shortUr: 'دفتر',
   },
   {
     id: 'home-storage',
     labelEn: 'Home Storage Racks',
-    labelUr: 'ہوم اسٹوریج ریک',
+    labelUr: 'گھریلو اسٹوریج ریک',
     shortEn: 'Home',
     shortUr: 'گھر',
   },
   {
     id: 'industrial-shelving',
     labelEn: 'Industrial Shelving',
-    labelUr: 'انڈسٹریل شیلفنگ',
+    labelUr: 'صنعتی شیلفنگ',
     shortEn: 'Industrial',
-    shortUr: 'انڈسٹریل',
+    shortUr: 'صنعتی',
   },
 ];
 
@@ -86,12 +86,12 @@ export interface ColorOption {
 }
 
 export const RACK_COLORS: ColorOption[] = [
-  { id: 'rack-blue', hex: '#14449C', labelEn: 'Industrial Blue', labelUr: 'انڈسٹریل نیلا' },
+  { id: 'rack-blue', hex: '#14449C', labelEn: 'Industrial Blue', labelUr: 'صنعتی نیلا' },
   { id: 'safety-orange', hex: '#E97824', labelEn: 'Safety Orange', labelUr: 'سیفٹی نارنجی' },
-  { id: 'industrial-navy', hex: '#151D2B', labelEn: 'Industrial Navy', labelUr: 'انڈسٹریل نیوی' },
+  { id: 'industrial-navy', hex: '#151D2B', labelEn: 'Industrial Navy', labelUr: 'صنعتی نیوی' },
   { id: 'steel-grey', hex: '#64748B', labelEn: 'Steel Grey', labelUr: 'اسٹیل گرے' },
-  { id: 'clean-white', hex: '#EEF2F6', labelEn: 'Clean White', labelUr: 'سفید' },
-  { id: 'charcoal-black', hex: '#1F2937', labelEn: 'Charcoal Black', labelUr: 'چارکول بلیک' },
+  { id: 'clean-white', hex: '#EEF2F6', labelEn: 'Clean White', labelUr: 'صاف سفید' },
+  { id: 'charcoal-black', hex: '#1F2937', labelEn: 'Charcoal Black', labelUr: 'چارکول سیاہ' },
 ];
 
 export const COLOR_HEX_MAP: Record<RackColorId, string> = RACK_COLORS.reduce(
@@ -118,7 +118,7 @@ export const SHELF_MATERIALS: {
   {
     id: 'galvanized-steel',
     labelEn: 'Galvanized Steel',
-    labelUr: 'گیلوانائزڈ اسٹیل',
+    labelUr: 'جستی اسٹیل',
     color: '#B8C2CC',
     metalness: 0.78,
     roughness: 0.28,
@@ -134,7 +134,7 @@ export const SHELF_MATERIALS: {
   {
     id: 'engineered-wood',
     labelEn: 'Engineered Wood / MDF',
-    labelUr: 'لکڑی / ایم ڈی ایف شیلف',
+    labelUr: 'انجینئرڈ لکڑی / MDF',
     color: '#C99B6B',
     metalness: 0.05,
     roughness: 0.75,
@@ -142,7 +142,7 @@ export const SHELF_MATERIALS: {
   {
     id: 'stainless-steel',
     labelEn: 'Stainless Steel',
-    labelUr: 'اسٹینلیس اسٹیل',
+    labelUr: 'سٹین لیس اسٹیل',
     color: '#DCE3EA',
     metalness: 0.88,
     roughness: 0.18,
@@ -150,8 +150,8 @@ export const SHELF_MATERIALS: {
 ];
 
 export const UPRIGHT_PROFILES: { id: UprightProfile; labelEn: string; labelUr: string }[] = [
-  { id: 'c-channel', labelEn: 'Standard C-Channel', labelUr: 'اسٹینڈرڈ سی چینل' },
-  { id: 'heavy-box', labelEn: 'Heavy Box Upright', labelUr: 'ہیوی باکس ستون' },
+  { id: 'c-channel', labelEn: 'Standard C-Channel', labelUr: 'معیاری C-چینل' },
+  { id: 'heavy-box', labelEn: 'Heavy Box Upright', labelUr: 'ہیوی باکس اپرائٹ' },
   { id: 'slotted-angle', labelEn: 'Slotted Angle', labelUr: 'سلاٹڈ اینگل' },
 ];
 
@@ -162,14 +162,14 @@ export const BEAM_PROFILES: { id: BeamProfile; labelEn: string; labelUr: string 
 ];
 
 export const BRACING_OPTIONS: { id: BracingType; labelEn: string; labelUr: string }[] = [
-  { id: 'diagonal-z', labelEn: 'Diagonal Z-Bracing', labelUr: 'ترچھا زیڈ بریسنگ' },
-  { id: 'heavy-x', labelEn: 'Heavy X-Bracing', labelUr: 'ہیوی ایکس بریسنگ' },
-  { id: 'horizontal-only', labelEn: 'Horizontal Tie Bars', labelUr: 'سیدھے ٹائی بارز' },
+  { id: 'diagonal-z', labelEn: 'Diagonal Z-Bracing', labelUr: 'ڈایگونل Z-بریسنگ' },
+  { id: 'heavy-x', labelEn: 'Heavy X-Bracing', labelUr: 'ہیوی X-بریسنگ' },
+  { id: 'horizontal-only', labelEn: 'Horizontal Tie Bars', labelUr: 'افقی ٹائی بارز' },
 ];
 
 export const BASE_PLATE_OPTIONS: { id: BasePlateType; labelEn: string; labelUr: string }[] = [
-  { id: 'standard-footplate', labelEn: 'Standard Footplates', labelUr: 'اسٹینڈرڈ فٹ پلیٹ' },
-  { id: 'heavy-anchor', labelEn: 'Heavy Bolted Anchor Plates', labelUr: 'ہیوی اینکر پلیٹس' },
+  { id: 'standard-footplate', labelEn: 'Standard Footplates', labelUr: 'معیاری فٹ پلیٹس' },
+  { id: 'heavy-anchor', labelEn: 'Heavy Bolted Anchor Plates', labelUr: 'ہیوی بولٹڈ اینکر پلیٹس' },
 ];
 
 const ALL_COLORS: RackColorId[] = [
@@ -198,12 +198,12 @@ export const PRODUCTS: ProductTemplate[] = [
   {
     id: 'pallet-rack',
     name: 'Pallet rack',
-    nameUr: 'پیلیٹ ریک',
+    nameUr: 'پیلٹ ریک',
     category: 'warehouse-pallet',
     legacyCategory: 'warehouse',
     styleVariant: 'pallet',
     description: 'For full pallets, loaded by forklift.',
-    descriptionUr: 'بھرے پیلیٹ اور فورک لفٹ کے لیے۔',
+    descriptionUr: 'مکمل پیلٹس کے لیے، فورک لفٹ سے لوڈ کیے جاتے ہیں۔',
     image: '/img/pallet.webp',
     dimensions: {
       heightMm: { min: 2000, max: 6000, step: 100, defaultValue: 3600 },
@@ -232,7 +232,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'shop',
     styleVariant: 'supermarket',
     description: 'Aisle shelving that puts every product in view.',
-    descriptionUr: 'ہر پروڈکٹ صاف نظر آئے۔',
+    descriptionUr: 'گلیارے کی شیلفنگ جس سے ہر پروڈکٹ نظر آتی ہے۔',
     image: '/img/supermarket.webp',
     dimensions: {
       heightMm: { min: 1200, max: 2600, step: 100, defaultValue: 2000 },
@@ -261,7 +261,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'shop',
     styleVariant: 'pharmacy',
     description: 'Close shelves that keep medicines in order.',
-    descriptionUr: 'دوائیں ترتیب سے رکھیں۔',
+    descriptionUr: 'قریبی شیلفیں جو ادویات کو ترتیب میں رکھتی ہیں۔',
     image: '/img/pharmacy.webp',
     dimensions: {
       heightMm: { min: 1500, max: 2600, step: 100, defaultValue: 2100 },
@@ -290,7 +290,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'warehouse',
     styleVariant: 'shelving',
     description: 'Wide, strong shelves for cartons picked by hand.',
-    descriptionUr: 'کارٹن کے لیے چوڑے اور مضبوط شیلف۔',
+    descriptionUr: 'ہاتھ سے اٹھائے جانے والے کارٹنز کے لیے چوڑی، مضبوط شیلفیں۔',
     image: '/img/longspan.webp',
     dimensions: {
       heightMm: { min: 1500, max: 4500, step: 100, defaultValue: 2400 },
@@ -319,7 +319,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'shop',
     styleVariant: 'supermarket',
     description: 'Stands against the wall and frees up the floor.',
-    descriptionUr: 'دیوار کے ساتھ لگے، فرش خالی رہے۔',
+    descriptionUr: 'دیوار کے ساتھ لگتا ہے اور فرش کی جگہ بچاتا ہے۔',
     image: '/img/wall.webp',
     dimensions: {
       heightMm: { min: 1400, max: 2600, step: 100, defaultValue: 2100 },
@@ -348,7 +348,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'warehouse',
     styleVariant: 'cantilever',
     description: 'Open arms for pipes, bars and timber.',
-    descriptionUr: 'پائپ، سریا اور لکڑی کے لیے۔',
+    descriptionUr: 'پائپوں، بارز اور لکڑی کے لیے کھلے بازو۔',
     image: '/img/cantilever.webp',
     dimensions: {
       heightMm: { min: 2000, max: 5000, step: 100, defaultValue: 3000 },
@@ -377,7 +377,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'office-home',
     styleVariant: 'shelving',
     description: 'Every file labelled and easy to find.',
-    descriptionUr: 'ہر فائل فوراً مل جائے۔',
+    descriptionUr: 'ہر فائل لیبل شدہ اور آسانی سے ملنے والی۔',
     image: '/img/file.webp',
     dimensions: {
       heightMm: { min: 1500, max: 2600, step: 100, defaultValue: 2100 },
@@ -401,12 +401,12 @@ export const PRODUCTS: ProductTemplate[] = [
   {
     id: 'mezzanine-floor',
     name: 'Mezzanine floor',
-    nameUr: 'میزنائن فلور',
+    nameUr: 'میزانائن فلور',
     category: 'warehouse-pallet',
     legacyCategory: 'warehouse',
     styleVariant: 'mezzanine',
     description: 'A second floor inside your warehouse.',
-    descriptionUr: 'گودام کے اندر دوسری منزل۔',
+    descriptionUr: 'آپ کے گودام کے اندر دوسری منزل۔',
     image: '/img/mezzanine.webp',
     dimensions: {
       heightMm: { min: 2600, max: 6000, step: 100, defaultValue: 4200 },
@@ -435,7 +435,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'shop',
     styleVariant: 'pharmacy',
     description: 'Slim shelves for small, bright items.',
-    descriptionUr: 'چھوٹی چیزوں کے لیے پتلے شیلف۔',
+    descriptionUr: 'چھوٹی، چمکدار اشیا کے لیے پتلی شیلفیں۔',
     image: '/img/cosmetic.webp',
     dimensions: {
       heightMm: { min: 1200, max: 2400, step: 100, defaultValue: 1900 },
@@ -464,7 +464,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'warehouse',
     styleVariant: 'carton-flow',
     description: 'Tilted shelves that roll stock to the front.',
-    descriptionUr: 'سامان خود آگے آتا ہے۔',
+    descriptionUr: 'جھکی ہوئی شیلفیں جو سامان آگے کی طرف رول کرتی ہیں۔',
     image: '/img/flow.webp',
     dimensions: {
       heightMm: { min: 1800, max: 3600, step: 100, defaultValue: 2400 },
@@ -493,7 +493,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'office-home',
     styleVariant: 'shelving',
     description: 'Tidy shelves for tins, jars and boxes at home.',
-    descriptionUr: 'گھر کے ڈبے اور جار ترتیب سے۔',
+    descriptionUr: 'گھر میں ڈبے، جار اور بکس کے لیے مرتب شیلفیں۔',
     image: '/img/kitchen.webp',
     dimensions: {
       heightMm: { min: 1200, max: 2400, step: 100, defaultValue: 1800 },
@@ -522,7 +522,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'warehouse',
     styleVariant: 'bin-rack',
     description: 'Pick bins for nuts, bolts and small parts.',
-    descriptionUr: 'نٹ بولٹ اور چھوٹے پرزوں کے لیے۔',
+    descriptionUr: 'گری دار میوے، بولٹ اور چھوٹے پرزوں کے لیے پک بنز۔',
     image: '/img/bins.webp',
     dimensions: {
       heightMm: { min: 1200, max: 2400, step: 100, defaultValue: 1800 },
@@ -551,7 +551,7 @@ export const PRODUCTS: ProductTemplate[] = [
     legacyCategory: 'warehouse',
     styleVariant: 'shelving',
     description: 'Bolted angles with shelves you can move.',
-    descriptionUr: 'شیلف اوپر نیچے کیے جا سکتے ہیں۔',
+    descriptionUr: 'بولٹڈ اینگلز جن کی شیلفیں آپ منتقل کر سکتے ہیں۔',
     image: '/img/slotted.webp',
     dimensions: {
       heightMm: { min: 1200, max: 3000, step: 100, defaultValue: 2100 },
@@ -575,12 +575,12 @@ export const PRODUCTS: ProductTemplate[] = [
   {
     id: 'staff-lockers',
     name: 'Staff lockers',
-    nameUr: 'اسٹاف لاکر',
+    nameUr: 'اسٹاف لاکرز',
     category: 'office',
     legacyCategory: 'office-home',
     styleVariant: 'locker',
     description: 'Steel lockers for workers and offices.',
-    descriptionUr: 'ملازمین اور دفاتر کے لیے اسٹیل لاکر۔',
+    descriptionUr: 'مزدوروں اور دفاتر کے لیے اسٹیل لاکرز۔',
     image: '/img/lockers.webp',
     dimensions: {
       heightMm: { min: 1500, max: 2200, step: 100, defaultValue: 1800 },
@@ -612,23 +612,74 @@ export function getCategoryMeta(id: RackCategoryId): CategoryMeta {
 }
 
 /**
+ * Minimum vertical clearance between shelf levels (mm).
+ */
+export const MIN_SHELF_CLEARANCE_MM = 150;
+/** Minimum distance from floor / top of upright to a shelf (mm). */
+export const SHELF_EDGE_MARGIN_MM = 100;
+
+/**
  * Generates evenly distributed shelf elevations (mm from floor) inside the upright height.
+ * Always sorted ascending, within margins, and guaranteed >= MIN_SHELF_CLEARANCE_MM apart
+ * where physically possible (otherwise clamps shelf count to available capacity).
  */
 export function computeUniformShelfPositions(heightMm: number, shelfCount: number): number[] {
-  const bottomOffset = Math.min(180, Math.round(heightMm * 0.08));
-  const topOffset = Math.min(220, Math.round(heightMm * 0.09));
-  const usable = Math.max(200, heightMm - bottomOffset - topOffset);
+  if (!Number.isFinite(heightMm) || heightMm <= SHELF_EDGE_MARGIN_MM * 2) {
+    return [SHELF_EDGE_MARGIN_MM];
+  }
+  const margin = SHELF_EDGE_MARGIN_MM;
+  const usable = Math.max(0, heightMm - margin * 2);
+  const maxFit = Math.floor(usable / MIN_SHELF_CLEARANCE_MM) + 1;
+  const count = Math.max(1, Math.min(shelfCount, maxFit));
 
-  if (shelfCount <= 1) {
-    return [Math.round(heightMm / 2)];
+  if (count <= 1) {
+    return [Math.round(heightMm / 2 / 25) * 25];
   }
+
+  const step = usable / (count - 1);
   const positions: number[] = [];
-  for (let i = 0; i < shelfCount; i++) {
-    const ratio = i / (shelfCount - 1);
-    const pos = Math.round((bottomOffset + ratio * usable) / 25) * 25;
-    positions.push(pos);
+  for (let i = 0; i < count; i++) {
+    const raw = margin + i * step;
+    // Round inward toward the centre so rounding never exceeds margins or reduces clearance
+    const rounded = Math.round(raw / 25) * 25;
+    positions.push(Math.max(margin, Math.min(heightMm - margin, rounded)));
   }
-  return positions;
+
+  // Deduplicate (defensive guard for very small heights) while preserving order
+  const unique = positions.filter((pos, i) => i === 0 || pos > positions[i - 1]);
+  return unique;
+}
+
+/**
+ * Normalises arbitrary shelf elevations into a valid, ascending list that respects
+ * edge margins and minimum clearance. Used when height changes or custom levels are edited.
+ */
+export function normalizeShelfPositions(
+  positions: number[],
+  heightMm: number,
+  maxCount: number
+): number[] {
+  const min = SHELF_EDGE_MARGIN_MM;
+  const max = Math.max(min, heightMm - SHELF_EDGE_MARGIN_MM);
+  const maxFit = Math.max(1, Math.floor((max - min) / MIN_SHELF_CLEARANCE_MM) + 1);
+  const limit = Math.min(maxCount, maxFit);
+
+  const sorted = [...positions]
+    .filter((n) => Number.isFinite(n))
+    .sort((a, b) => a - b)
+    .slice(0, limit)
+    .map((pos) => Math.max(min, Math.min(max, Math.round(pos / 25) * 25)));
+
+  const result: number[] = [];
+  for (const pos of sorted) {
+    if (result.length === 0 || pos - result[result.length - 1] >= MIN_SHELF_CLEARANCE_MM) {
+      result.push(pos);
+    } else if (result.length > 0) {
+      const pushed = Math.min(max, result[result.length - 1] + MIN_SHELF_CLEARANCE_MM);
+      if (pushed - result[result.length - 1] >= MIN_SHELF_CLEARANCE_MM) result.push(pushed);
+    }
+  }
+  return result;
 }
 
 export function createDefaultConfig(product: ProductTemplate): RackConfiguration {
@@ -663,41 +714,122 @@ export function validateConfiguration(
 ): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
 
-  if (config.heightMm < product.dimensions.heightMm.min || config.heightMm > product.dimensions.heightMm.max) {
+  if (
+    !Number.isFinite(config.heightMm) ||
+    config.heightMm < product.dimensions.heightMm.min ||
+    config.heightMm > product.dimensions.heightMm.max
+  ) {
     issues.push({
       severity: 'error',
       messageEn: `Height must be between ${product.dimensions.heightMm.min} mm and ${product.dimensions.heightMm.max} mm for ${product.name}.`,
-      messageUr: `${product.nameUr} کے لیے اونچائی ${product.dimensions.heightMm.min} سے ${product.dimensions.heightMm.max} ملی میٹر کے درمیان ہونی چاہیے۔`,
+      messageUr: `${product.nameUr} کے لیے اونچائی ${product.dimensions.heightMm.min} mm اور ${product.dimensions.heightMm.max} mm کے درمیان ہونی چاہیے۔`,
     });
   }
 
-  if (config.widthMm < product.dimensions.widthMm.min || config.widthMm > product.dimensions.widthMm.max) {
+  if (
+    !Number.isFinite(config.widthMm) ||
+    config.widthMm < product.dimensions.widthMm.min ||
+    config.widthMm > product.dimensions.widthMm.max
+  ) {
     issues.push({
       severity: 'error',
       messageEn: `Width must be between ${product.dimensions.widthMm.min} mm and ${product.dimensions.widthMm.max} mm.`,
-      messageUr: `چوڑائی ${product.dimensions.widthMm.min} سے ${product.dimensions.widthMm.max} ملی میٹر کے درمیان ہونی چاہیے۔`,
+      messageUr: `چوڑائی ${product.dimensions.widthMm.min} mm اور ${product.dimensions.widthMm.max} mm کے درمیان ہونی چاہیے۔`,
     });
   }
 
-  if (config.depthMm < product.dimensions.depthMm.min || config.depthMm > product.dimensions.depthMm.max) {
+  if (
+    !Number.isFinite(config.depthMm) ||
+    config.depthMm < product.dimensions.depthMm.min ||
+    config.depthMm > product.dimensions.depthMm.max
+  ) {
     issues.push({
       severity: 'error',
       messageEn: `Depth must be between ${product.dimensions.depthMm.min} mm and ${product.dimensions.depthMm.max} mm.`,
-      messageUr: `گہرائی ${product.dimensions.depthMm.min} سے ${product.dimensions.depthMm.max} ملی میٹر کے درمیان ہونی چاہیے۔`,
+      messageUr: `گہرائی ${product.dimensions.depthMm.min} mm اور ${product.dimensions.depthMm.max} mm کے درمیان ہونی چاہیے۔`,
     });
   }
 
-  // Minimum vertical clearance check between adjacent shelves
-  const sorted = [...config.shelfPositionsMm].sort((a, b) => a - b);
-  for (let i = 1; i < sorted.length; i++) {
-    const gap = sorted[i] - sorted[i - 1];
-    if (gap < 150) {
+  if (
+    !Number.isInteger(config.shelfCount) ||
+    config.shelfCount < product.shelves.min ||
+    config.shelfCount > product.shelves.max
+  ) {
+    issues.push({
+      severity: 'error',
+      messageEn: `Shelf levels must be between ${product.shelves.min} and ${product.shelves.max}.`,
+      messageUr: `شیلف کی تعداد ${product.shelves.min} اور ${product.shelves.max} کے درمیان ہونی چاہیے۔`,
+    });
+  }
+
+  if (
+    !Number.isInteger(config.quantity) ||
+    config.quantity < 1 ||
+    config.quantity > 500
+  ) {
+    issues.push({
+      severity: 'error',
+      messageEn: 'Quantity must be between 1 and 500.',
+      messageUr: 'تعداد 1 اور 500 کے درمیان ہونی چاہیے۔',
+    });
+  }
+
+  if (
+    !Array.isArray(config.shelfPositionsMm) ||
+    config.shelfPositionsMm.length !== config.shelfCount
+  ) {
+    issues.push({
+      severity: 'error',
+      messageEn: 'Shelf elevation list does not match the selected shelf count.',
+      messageUr: 'شیلف کی بلندیوں کی فہرست منتخب شیلف کی تعداد سے میل نہیں کھاتی۔',
+    });
+  } else {
+    const positions = config.shelfPositionsMm;
+    if (positions.some((p) => !Number.isFinite(p))) {
       issues.push({
         severity: 'error',
-        messageEn: `Shelf levels ${i} and ${i + 1} are only ${gap} mm apart (minimum 150 mm clearance recommended).`,
-        messageUr: `شیلف لیول ${i} اور ${i + 1} کے درمیان فاصلہ صرف ${gap} ملی میٹر ہے (کم از کم 150 ملی میٹر ضروری ہے)۔`,
+        messageEn: 'Shelf elevations must be valid numbers.',
+        messageUr: 'شیلف کی بلندیاں درست اعداد ہونی چاہئیں۔',
       });
-      break;
+    } else {
+      if (
+        positions.some(
+          (p) => p < SHELF_EDGE_MARGIN_MM || p > config.heightMm - SHELF_EDGE_MARGIN_MM
+        )
+      ) {
+        issues.push({
+          severity: 'error',
+          messageEn: `Every shelf must sit at least ${SHELF_EDGE_MARGIN_MM} mm from the floor and the top of the uprights.`,
+          messageUr: `ہر شیلف فرش اور اپرائٹ کے اوپر سے کم از کم ${SHELF_EDGE_MARGIN_MM} mm دور ہونی چاہیے۔`,
+        });
+      }
+
+      let unordered = false;
+      let tooClose = false;
+      let closeGap = 0;
+      for (let i = 1; i < positions.length; i++) {
+        if (positions[i] <= positions[i - 1]) unordered = true;
+        const gap = positions[i] - positions[i - 1];
+        if (gap < MIN_SHELF_CLEARANCE_MM) {
+          tooClose = true;
+          closeGap = gap;
+        }
+      }
+
+      if (unordered) {
+        issues.push({
+          severity: 'error',
+          messageEn: 'Shelf elevations must be in ascending order from the floor.',
+          messageUr: 'شیلف کی بلندیاں فرش سے اوپر کی طرف بڑھتی ترتیب میں ہونی چاہئیں۔',
+        });
+      }
+      if (tooClose) {
+        issues.push({
+          severity: 'error',
+          messageEn: `Adjacent shelves must be at least ${MIN_SHELF_CLEARANCE_MM} mm apart (found ${closeGap} mm).`,
+          messageUr: `ملحقہ شیلفوں کے درمیان کم از کم ${MIN_SHELF_CLEARANCE_MM} mm فاصلہ ہونا چاہیے (موجودہ ${closeGap} mm)۔`,
+        });
+      }
     }
   }
 
@@ -708,7 +840,7 @@ export function validateConfiguration(
       messageEn:
         'Tall & narrow profile detected. Heavy bolted anchor plates or wall fixing are advised—confirm with our engineering team on WhatsApp.',
       messageUr:
-        'اونچا اور کم گہرا ڈیزائن ہے۔ ہیوی اینکر پلیٹس یا دیوار سے فکسنگ کی سفارش کی جاتی ہے—واٹس ایپ پر ہماری ٹیم سے تصدیق کریں۔',
+        'اونچا اور تنگ پروفائل ہے۔ ہیوی بولٹڈ اینکر پلیٹس یا دیوار سے فکسنگ کی سفارش کی جاتی ہے—واٹس ایپ پر ہماری انجینئرنگ ٹیم سے تصدیق کریں۔',
     });
   }
 
@@ -719,7 +851,7 @@ export function validateConfiguration(
       messageEn:
         'Wide bay span selected with slotted angle uprights. Consider C-Channel or Heavy Box uprights for industrial rigidity.',
       messageUr:
-        'چوڑے اسپین کے لیے سلاٹڈ اینگل کے بجائے سی چینل یا ہیوی باکس ستون بہتر رہیں گے۔',
+        'چوڑے اسپین کے لیے سلاٹڈ اینگل اپرائٹس منتخب ہیں۔ صنعتی مضبوطی کے لیے C-چینل یا ہیوی باکس اپرائٹس تجویز ہیں۔',
     });
   }
 

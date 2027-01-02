@@ -11,6 +11,7 @@ import {
   VisualizationMode,
 } from '../../types/rack';
 import { RackModel3D } from './RackModel3D';
+import { ViewportErrorFallback } from './ViewportErrorBoundary';
 import { useLanguage } from '../../context/LanguageContext';
 
 export interface RackViewportHandle {
@@ -62,7 +63,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
   const targetLook = useRef(new THREE.Vector3(0, heightM / 2, 0));
 
   useEffect(() => {
-    const radius = Math.max(heightM, widthM, depthM) * 1.55 + 0.8;
+    const radius = Math.max(heightM, widthM, depthM) * 1.72 + 0.92;
     const centerY = heightM * 0.48;
     targetLook.current.set(0, centerY, 0);
 
@@ -103,13 +104,19 @@ const CameraRig: React.FC<CameraRigProps> = ({
 
 export const RackViewport3D = forwardRef<RackViewportHandle, RackViewport3DProps>(
   ({ config, styleVariant, mode, visibility, cameraPreset, presetTrigger, compact = false }, ref) => {
-    const { t } = useLanguage();
+    const { t, lang } = useLanguage();
     const [webglOk, setWebglOk] = useState(true);
     const controlsRef = useRef<OrbitControlsImpl>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
     useEffect(() => {
       setWebglOk(isWebGLSupported());
+    }, []);
+
+    useEffect(() => {
+      return () => {
+        canvasRef.current = null;
+      };
     }, []);
 
     useImperativeHandle(ref, () => ({
@@ -128,30 +135,27 @@ export const RackViewport3D = forwardRef<RackViewportHandle, RackViewport3DProps
     const D = config.depthMm / 1000;
 
     const initialCam = useMemo<[number, number, number]>(() => {
-      const r = Math.max(H, W, D) * 1.55 + 0.8;
+      const r = Math.max(H, W, D) * 1.72 + 0.92;
       return [r * 0.82, H * 0.48 + r * 0.36, r * 0.92];
-    }, []);
+    }, [H, W, D]);
 
     if (!webglOk) {
-      return (
-        <div className="flex h-full min-h-[340px] flex-col items-center justify-center rounded-xl border border-steel-200 bg-steel-100 p-8 text-center">
-          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-navy text-safety font-bold">
-            3D
-          </div>
-          <h3 className="text-lg font-bold text-navy">{t.configurator.webglFallbackTitle}</h3>
-          <p className="mt-2 max-w-md text-sm text-steel-600">{t.configurator.webglFallbackDesc}</p>
-          <div className="mt-4 rounded-lg bg-white px-4 py-2 text-xs font-semibold text-navy shadow-sm ltr-keep">
-            {config.heightMm} mm × {config.widthMm} mm × {config.depthMm} mm • {config.shelfCount}{' '}
-            Levels
-          </div>
-        </div>
-      );
+      return <ViewportErrorFallback />;
     }
 
     const bgColor = mode === 'engineering' ? '#F1F5F9' : '#E9EEF5';
 
     return (
-      <div className="relative h-full w-full select-none overflow-hidden rounded-xl bg-steel-100">
+      <div
+        dir="ltr"
+        className="relative h-full w-full select-none overflow-hidden rounded-xl bg-steel-100"
+        role="group"
+        aria-label={
+          lang === 'ur'
+            ? `3D ریک ویو: اونچائی ${config.heightMm}، چوڑائی ${config.widthMm}، گہرائی ${config.depthMm} ملی میٹر`
+            : `3D rack view: height ${config.heightMm}, width ${config.widthMm}, depth ${config.depthMm} mm`
+        }
+      >
         <Canvas
           shadows
           dpr={[1, 2]}
@@ -165,6 +169,14 @@ export const RackViewport3D = forwardRef<RackViewportHandle, RackViewport3DProps
             canvasRef.current = gl.domElement;
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 1.05;
+            gl.domElement.addEventListener(
+              'webglcontextlost',
+              (event) => {
+                event.preventDefault();
+                setWebglOk(false);
+              },
+              { once: true }
+            );
           }}
         >
           <color attach="background" args={[bgColor]} />
@@ -286,9 +298,9 @@ export const RackViewport3D = forwardRef<RackViewportHandle, RackViewport3DProps
           />
         </Canvas>
 
-        {/* Subtle bottom gesture hint */}
-        {!compact && (
-          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-navy/80 px-3.5 py-1 text-[11px] font-medium text-white/95 backdrop-blur-sm shadow">
+        {/* Subtle bottom gesture hint (shown in realistic mode only so it never overlaps engineering callouts) */}
+        {!compact && mode === 'realistic' && (
+          <div className="pointer-events-none absolute bottom-3 left-1/2 max-w-[92%] -translate-x-1/2 truncate rounded-full bg-navy/80 px-3.5 py-1 text-[11px] font-medium text-white/95 shadow backdrop-blur-sm">
             {t.configurator.dragHint}
           </div>
         )}
